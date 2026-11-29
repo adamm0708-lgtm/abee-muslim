@@ -88,6 +88,9 @@ export type IconName =
   | "medal"
   | "sun"
   | "half"
+  | "copy"
+  | "share"
+  | "refresh"
   | "alif";
 
 export type MenuEntry = { slug: string; label: string; icon: IconName };

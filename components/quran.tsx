@@ -17,7 +17,9 @@ import {
 } from "@/lib/data";
 import {
   QURAN_SOURCE_NOTE,
+  TAFSIR_SOURCE_LABEL,
   embeddedSurahMeta,
+  fetchAyahTafsir,
   fetchSurahMsi,
   fetchSurahText,
   fetchSurahTajweed,
@@ -25,6 +27,7 @@ import {
   getSurahList,
   type SurahMeta,
 } from "@/lib/api";
+import { useBookmarks } from "@/lib/bookmarks";
 import { JUZ_SAJDAH_LEGEND, SIFIR_LEGEND, TAJWEED_LEGEND, WAQAF_LEGEND } from "@/lib/tajweed";
 import { mapTajweedSurah } from "@/lib/tajweed-map";
 import { useAutoScrollLoop } from "@/lib/autoscroll";
@@ -329,6 +332,20 @@ export function BacaPage() {
   const [qari, setQari] = useState(QARIS[0]);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Menu popup saat ketuk ayat (Adam 2026-11-29): ketuk ayat membuka
+  // lembar menu, BUKAN langsung menandai terakhir dibaca. lastRead
+  // HANYA berubah lewat baris "Tandai Terakhir Dibaca" (markAyah) atau
+  // "Lompat ke Ayat" (jumpToAyah) — membuka menu tidak mengubah apa pun.
+  const [ayahMenu, setAyahMenu] = useState<number | null>(null);
+  const [tafsirAyah, setTafsirAyah] = useState<number | null>(null);
+  const [tafsirText, setTafsirText] = useState<string | null>(null);
+  const [tafsirLoading, setTafsirLoading] = useState(false);
+  const [tafsirError, setTafsirError] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | null>(null);
+  const [bookmarksOpen, setBookmarksOpen] = useState(false);
+  const [pendingJump, setPendingJump] = useState<{ surahNo: number; ayah: number } | null>(null);
+  const { bookmarks, addBookmark, removeBookmark, isBookmarked } = useBookmarks();
 
   useEffect(() => {
     let alive = true;
@@ -345,9 +362,16 @@ export function BacaPage() {
   }, []);
 
   // Gulir otomatis langsung jalan saat buka surah (tanpa buka pengaturan).
-  // Hanya di mode baca — daftar surah tidak ikut menggulir.
+  // Hanya di mode baca — daftar surah tidak ikut menggulir. Dijeda
+  // sementara saat lembar menu/tafsir/penanda terbuka (pengaturan TIDAK
+  // berubah — gulir lanjut lagi begitu lembar ditutup).
   useAutoScrollLoop({
-    running: autoScroll && readerSurah != null,
+    running:
+      autoScroll &&
+      readerSurah != null &&
+      ayahMenu == null &&
+      tafsirAyah == null &&
+      !bookmarksOpen,
     ready: !loading,
     onStop: () => setAutoScroll(false),
   });
@@ -470,6 +494,9 @@ export function BacaPage() {
     setSettingsOpen(false);
     setAyahJumpOpen(false);
     setAyahInput("");
+    setAyahMenu(null);
+    setTafsirAyah(null);
+    setBookmarksOpen(false);
     window.scrollTo({ top: 0 });
   };
 
@@ -515,6 +542,142 @@ export function BacaPage() {
       setAudioPlaying(true);
     }
   };
+
+  // ---------- Menu popup ayat: toast, salin, bagikan, tafsir ----------
+  const showToast = (msg: string) => {
+    setToast(msg);
+    if (toastTimer.current != null) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2200);
+  };
+
+  const closeAyahMenu = () => {
+    setAyahMenu(null);
+    setTafsirAyah(null);
+  };
+
+  // Tutup lembar (menu / tafsir / penanda) dengan Escape.
+  useEffect(() => {
+    if (ayahMenu == null && tafsirAyah == null && !bookmarksOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeAyahMenu();
+        setBookmarksOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ayahMenu, tafsirAyah, bookmarksOpen]);
+
+  const ayahShareText = (ayah: number) => {
+    const arabic = arabicLines[ayah - 1] ?? "";
+    const trans = transLines[ayah - 1] ?? "";
+    const name = readerMeta?.englishName ?? `Surah ${readerSurah}`;
+    return `${arabic}\n${trans}\nQS. ${name} : ${ayah}`;
+  };
+
+  const copyText = async (text: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+  };
+
+  const copyAyah = async (ayah: number) => {
+    const ok = await copyText(ayahShareText(ayah));
+    showToast(ok ? "Ayat disalin" : "Gagal menyalin ayat");
+  };
+
+  const shareAyah = async (ayah: number) => {
+    const text = ayahShareText(ayah);
+    const name = readerMeta?.englishName ?? `Surah ${readerSurah}`;
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: `QS. ${name} : ${ayah}`, text });
+        showToast("Ayat dibagikan");
+        return;
+      } catch {
+        // Dibatalkan pengguna — diam saja.
+        return;
+      }
+    }
+    const ok = await copyText(text);
+    showToast(ok ? "Ayat disalin — tempel di mana saja" : "Gagal membagikan ayat");
+  };
+
+  const toggleBookmark = (ayah: number) => {
+    if (readerSurah == null) return;
+    const name = readerMeta?.englishName ?? `Surah ${readerSurah}`;
+    if (isBookmarked(readerSurah, ayah)) {
+      removeBookmark(readerSurah, ayah);
+      showToast("Penanda dihapus");
+    } else {
+      addBookmark({ surahNo: readerSurah, surahName: name, ayah });
+      showToast("Ditambah ke Penanda");
+    }
+  };
+
+  // Lompat ke ayat + putar audio surah. Audio adalah satu file per surah
+  // (tidak bisa seek ke ayat tertentu) — jadi diputar dari awal surah.
+  const jumpAndPlay = (ayah: number) => {
+    closeAyahMenu();
+    jumpToAyah(ayah);
+    const el = audioRef.current;
+    if (el) {
+      void el.play().catch(() => {});
+      setAudioPlaying(true);
+    }
+  };
+
+  // Muat tafsir begitu tampilan tafsir dibuka (bukan saat menu dibuka).
+  useEffect(() => {
+    if (tafsirAyah == null || readerSurah == null) return;
+    let alive = true;
+    setTafsirText(null);
+    setTafsirError(false);
+    setTafsirLoading(true);
+    fetchAyahTafsir(readerSurah, tafsirAyah)
+      .then((t) => {
+        if (alive) setTafsirText(t);
+      })
+      .catch(() => {
+        if (alive) setTafsirError(true);
+      })
+      .finally(() => {
+        if (alive) setTafsirLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [tafsirAyah, readerSurah]);
+
+  // Lompat tertunda (dari daftar Penanda): tunggu surah selesai dimuat
+  // dulu, baru gulir ke ayatnya — pola yang sama seperti lompat ke
+  // terakhir dibaca saat buka surah.
+  useEffect(() => {
+    if (pendingJump == null || readerSurah !== pendingJump.surahNo || loading) return;
+    if (arabicLines.length === 0) return;
+    const t = window.setTimeout(() => {
+      jumpToAyah(pendingJump.ayah);
+      setPendingJump(null);
+    }, 150);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingJump, readerSurah, loading, arabicLines]);
 
   const filteredSurahs = useMemo(() => {
     if (!surahs) return [];
@@ -583,11 +746,14 @@ export function BacaPage() {
               <Icon name="search" className="h-5 w-5" />
             </button>
             <button
-              onClick={() => lastReadAyah != null && jumpToAyah(lastReadAyah)}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white/85 hover:bg-white/10"
-              aria-label="Ke ayat terakhir dibaca"
+              onClick={() => setBookmarksOpen(true)}
+              className="relative flex h-9 w-9 items-center justify-center rounded-full text-white/85 hover:bg-white/10"
+              aria-label="Penanda"
             >
               <Icon name="bookmark" className="h-5 w-5" />
+              {bookmarks.length > 0 && (
+                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#D4AF37]" />
+              )}
             </button>
             <button
               onClick={fs.toggle}
@@ -783,9 +949,9 @@ export function BacaPage() {
                   <span
                     key={i}
                     id={`ayah-${i + 1}`}
-                    onClick={() => markAyah(i + 1)}
+                    onClick={() => setAyahMenu(i + 1)}
                     className={`ayah ${lastReadAyah === i + 1 ? "last-read" : ""}`}
-                    title={`Ketuk untuk menandai Ayat ${i + 1} sebagai terakhir dibaca`}
+                    title={`Ketuk untuk pilihan Ayat ${i + 1}`}
                   >
                     {mappedTajweedLines && showTajweed ? (
                       <span
@@ -908,8 +1074,278 @@ export function BacaPage() {
         </Card>
 
         <p className="mt-3 text-center text-xs text-neutral-400 dark:text-neutral-500">
-          Ketuk sebuah ayat untuk menandainya sebagai terakhir dibaca. {QURAN_SOURCE_NOTE}.
+          Ketuk sebuah ayat untuk melihat pilihan: tafsir, salin, bagikan, penanda, dan
+          lainnya. {QURAN_SOURCE_NOTE}.
         </p>
+
+        {/* Lembar menu ayat (ketuk ayat) + tampilan tafsir/terjemah */}
+        {(ayahMenu != null || tafsirAyah != null) && (
+          <div
+            className="fixed inset-0 z-[110] flex items-end justify-center sm:items-center"
+            role="dialog"
+            aria-modal="true"
+            aria-label={tafsirAyah != null ? "Tafsir dan terjemah ayat" : "Pilihan ayat"}
+          >
+            <div
+              className="absolute inset-0 bg-black/50"
+              onClick={closeAyahMenu}
+              aria-hidden
+            />
+            <div className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white px-5 pb-6 pt-3 shadow-2xl dark:bg-[#171717] sm:rounded-3xl">
+              <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-black/15 dark:bg-white/20" aria-hidden />
+              {tafsirAyah != null ? (
+                <>
+                  <div className="mb-3 flex items-center gap-1">
+                    <button
+                      onClick={() => {
+                        const n = tafsirAyah;
+                        setTafsirAyah(null);
+                        setAyahMenu(n);
+                      }}
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
+                      aria-label="Kembali ke menu ayat"
+                    >
+                      <Icon name="arrow-left" className="h-5 w-5" />
+                    </button>
+                    <h2 className="flex-1 text-lg font-extrabold text-neutral-900 dark:text-neutral-100">
+                      QS. {readerMeta?.englishName ?? `Surah ${readerSurah}`} : {tafsirAyah}
+                    </h2>
+                    <button
+                      onClick={closeAyahMenu}
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
+                      aria-label="Tutup"
+                    >
+                      <Icon name="close" className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p className={`mushaf text-right leading-loose text-neutral-900 dark:text-neutral-100 ${fontSizeClass}`}>
+                    {arabicLines[tafsirAyah - 1] ?? ""}
+                  </p>
+                  <div className="mt-4 border-t border-black/5 pt-3 dark:border-white/10">
+                    <p className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+                      Terjemahan — Kemenag RI
+                    </p>
+                    <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+                      {transLines[tafsirAyah - 1] ?? "Terjemahan belum dimuat."}
+                    </p>
+                  </div>
+                  <div className="mt-4 border-t border-black/5 pt-3 dark:border-white/10">
+                    <p className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+                      Tafsir
+                    </p>
+                    {tafsirLoading ? (
+                      <p className="text-sm text-neutral-500 dark:text-neutral-400">Memuat tafsir…</p>
+                    ) : tafsirError ? (
+                      <p className="text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
+                        Tafsir tidak bisa dimuat (periksa koneksi internet). Terjemahan di atas
+                        tetap bisa dibaca.
+                      </p>
+                    ) : (
+                      <p className="whitespace-pre-line text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+                        {tafsirText}
+                      </p>
+                    )}
+                    <p className="mt-3 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+                      Sumber tafsir: {TAFSIR_SOURCE_LABEL}. Tafsir berbahasa Indonesia belum
+                      tersedia di API yang bisa dijangkau aplikasi ini.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="mb-1 flex items-center gap-1">
+                    <h2 className="flex-1 text-lg font-extrabold text-neutral-900 dark:text-neutral-100">
+                      QS. {readerMeta?.englishName ?? `Surah ${readerSurah}`} : {ayahMenu}
+                    </h2>
+                    <button
+                      onClick={closeAyahMenu}
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
+                      aria-label="Tutup"
+                    >
+                      <Icon name="close" className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="flex flex-col">
+                    {[
+                      {
+                        key: "tafsir",
+                        icon: "book-open" as const,
+                        label: "Lihat Tafsir / Terjemah",
+                        chip: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                        onClick: () => {
+                          const n = ayahMenu;
+                          setAyahMenu(null);
+                          setTafsirAyah(n);
+                        },
+                      },
+                      {
+                        key: "salin",
+                        icon: "copy" as const,
+                        label: "Salin Ayat",
+                        chip: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+                        onClick: () => ayahMenu != null && void copyAyah(ayahMenu),
+                      },
+                      {
+                        key: "bagikan",
+                        icon: "share" as const,
+                        label: "Bagikan Ayat",
+                        chip: "bg-teal-500/10 text-teal-600 dark:text-teal-400",
+                        onClick: () => ayahMenu != null && void shareAyah(ayahMenu),
+                      },
+                      {
+                        key: "penanda",
+                        icon: "bookmark" as const,
+                        label:
+                          ayahMenu != null && readerSurah != null && isBookmarked(readerSurah, ayahMenu)
+                            ? "Hapus dari Penanda"
+                            : "Tambah ke Penanda",
+                        chip: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+                        onClick: () => ayahMenu != null && toggleBookmark(ayahMenu),
+                      },
+                      {
+                        key: "terakhir",
+                        icon: "calendar" as const,
+                        label: "Tandai Terakhir Dibaca",
+                        chip: "bg-red-500/10 text-red-600 dark:text-red-400",
+                        onClick: () => {
+                          if (ayahMenu == null) return;
+                          markAyah(ayahMenu);
+                          closeAyahMenu();
+                          showToast("Ditandai sebagai terakhir dibaca");
+                        },
+                      },
+                      {
+                        key: "lompat",
+                        icon: "refresh" as const,
+                        label: "Lompat ke Ayat / Audio",
+                        chip: "bg-neutral-500/10 text-neutral-600 dark:text-neutral-300",
+                        onClick: () => ayahMenu != null && jumpAndPlay(ayahMenu),
+                      },
+                    ].map((row) => (
+                      <button
+                        key={row.key}
+                        onClick={row.onClick}
+                        className="flex items-center gap-3 rounded-2xl px-2 py-3 text-left hover:bg-black/5 dark:hover:bg-white/5"
+                      >
+                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${row.chip}`}>
+                          <Icon name={row.icon} className="h-5 w-5" />
+                        </span>
+                        <span className="flex-1 text-[15px] font-bold text-neutral-900 dark:text-neutral-100">
+                          {row.label}
+                        </span>
+                        {row.key === "penanda" &&
+                          ayahMenu != null &&
+                          readerSurah != null &&
+                          isBookmarked(readerSurah, ayahMenu) && (
+                            <Icon name="check" className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                          )}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Lembar daftar Penanda */}
+        {bookmarksOpen && (
+          <div
+            className="fixed inset-0 z-[110] flex items-end justify-center sm:items-center"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Penanda"
+          >
+            <div
+              className="absolute inset-0 bg-black/50"
+              onClick={() => setBookmarksOpen(false)}
+              aria-hidden
+            />
+            <div className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white px-5 pb-6 pt-3 shadow-2xl dark:bg-[#171717] sm:rounded-3xl">
+              <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-black/15 dark:bg-white/20" aria-hidden />
+              <div className="mb-3 flex items-center gap-1">
+                <h2 className="flex-1 text-lg font-extrabold text-neutral-900 dark:text-neutral-100">
+                  Penanda
+                </h2>
+                <button
+                  onClick={() => setBookmarksOpen(false)}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
+                  aria-label="Tutup"
+                >
+                  <Icon name="close" className="h-5 w-5" />
+                </button>
+              </div>
+              {lastRead && (
+                <button
+                  onClick={() => {
+                    setBookmarksOpen(false);
+                    openReader(lastRead.surahNo);
+                    setPendingJump({ surahNo: lastRead.surahNo, ayah: lastRead.ayah });
+                  }}
+                  className="mb-2 flex w-full items-center justify-between rounded-2xl bg-[#0A0A0A] px-4 py-3 text-left text-white"
+                >
+                  <span>
+                    <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#D4AF37]">
+                      Terakhir Dibaca
+                    </span>
+                    <span className="mt-0.5 block text-sm font-extrabold">
+                      QS. {lastRead.surahName} : {lastRead.ayah}
+                    </span>
+                  </span>
+                  <span className="text-xs font-bold text-white/70">Lanjutkan</span>
+                </button>
+              )}
+              {bookmarks.length === 0 ? (
+                <p className="py-4 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
+                  Belum ada penanda. Ketuk sebuah ayat lalu pilih &ldquo;Tambah ke Penanda&rdquo;
+                  untuk menyimpannya di sini.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {bookmarks.map((b) => (
+                    <div
+                      key={`${b.surahNo}:${b.ayah}`}
+                      className="flex items-center gap-2 rounded-2xl bg-[#F5F5F4] px-4 py-3 ring-1 ring-black/5 dark:bg-white/5 dark:ring-white/10"
+                    >
+                      <button
+                        onClick={() => {
+                          setBookmarksOpen(false);
+                          openReader(b.surahNo);
+                          setPendingJump({ surahNo: b.surahNo, ayah: b.ayah });
+                        }}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <span className="block truncate text-sm font-extrabold text-neutral-900 dark:text-neutral-100">
+                          QS. {b.surahName} : {b.ayah}
+                        </span>
+                        <span className="block text-xs text-neutral-500 dark:text-neutral-400">
+                          {new Date(b.at).toLocaleDateString("id-ID", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </span>
+                      </button>
+                      <button
+                        onClick={() => removeBookmark(b.surahNo, b.ayah)}
+                        className="shrink-0 text-sm font-bold text-red-500 dark:text-red-400"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Toast kecil (salin / bagikan / penanda) */}
+        {toast != null && (
+          <div className="fixed bottom-20 left-1/2 z-[120] -translate-x-1/2 rounded-full bg-[#0A0A0A] px-4 py-2 text-sm font-bold text-white shadow-lg dark:bg-[#D4AF37] dark:text-[#0A0A0A]">
+            {toast}
+          </div>
+        )}
       </div>
     );
   }

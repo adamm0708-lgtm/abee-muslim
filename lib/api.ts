@@ -692,3 +692,47 @@ export async function fetchSurahText(surahNo: number): Promise<SurahText> {
     return { arabic, translation };
   }
 }
+
+/**
+ * Tafsir satu ayat dari Quran.com API v4
+ * (`tafsirs/{id}/by_ayah/{surah}:{ayah}`).
+ *
+ * Sumber: Tafsir Ibnu Katsir (ringkas, bahasa Inggris), resource id 169.
+ * TIDAK ADA tafsir berbahasa Indonesia di Quran.com API v4 — daftar
+ * `resources/tafsirs` hanya berisi 20 tafsir (Arab, Inggris, Bengali,
+ * Urdu, Rusia, Kurdi); tafsir Kemenag tidak tersedia di API mana pun
+ * yang bisa dijangkau tanpa kunci (API resmi Kemenag butuh registrasi,
+ * dan endpoint tafsir equran.id sudah tidak bisa dijangkau). Kalau
+ * fetch ini gagal, pemanggil menampilkan terjemahan Kemenag yang sudah
+ * dimuat di aplikasi (label menu "Tafsir / Terjemah" menutupi keduanya).
+ */
+export const TAFSIR_SOURCE_LABEL =
+  "Tafsir Ibnu Katsir (ringkas, bahasa Inggris) — Quran.com API";
+const TAFSIR_ID = 169;
+
+export async function fetchAyahTafsir(surahNo: number, ayahNo: number): Promise<string> {
+  const json = (await fetchJson(
+    `https://api.quran.com/api/v4/tafsirs/${TAFSIR_ID}/by_ayah/${surahNo}:${ayahNo}`
+  )) as { tafsir?: { text?: string } };
+  const text = (json.tafsir?.text ?? "").trim();
+  if (!text) throw new Error("Quran.com tafsir: tidak ada teks");
+  return stripTafsirHtml(text);
+}
+
+/** Bersihkan HTML tafsir Quran.com (h2/p/div + kutipan Arab di dalamnya). */
+function stripTafsirHtml(html: string): string {
+  return html
+    .replace(/<\/(p|div|h\d|li|blockquote)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
