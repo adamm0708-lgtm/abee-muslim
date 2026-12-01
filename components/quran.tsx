@@ -454,7 +454,10 @@ export function BacaPage() {
   }, [readerSurah]);
 
   const arabicLines = useMemo(
-    () => (embedded ? embedded.arabic : apiSurah?.ayahs.map((a) => a.text) ?? []),
+    () =>
+      embedded
+        ? embedded.arabic.map((t) => normalizeArabicText(t))
+        : apiSurah?.ayahs.map((a) => a.text) ?? [],
     [embedded, apiSurah]
   );
   const tajweedAvailable =

@@ -43,14 +43,33 @@ export type ReaderFontSize = "md" | "lg" | "xl" | "xxl";
  *  yang diketik tangan di lib/data.ts menulis vokal DULU baru syaddah
  *  (52 kemunculan kata Allah, termasuk 2 basmalah hardcoded) — regex
  *  menerima KEDUA urutan itu dan menormalisasi keluarannya ke urutan
- *  kanonik (syaddah + vokal + alif kecil + ha). */
+ *  kanonik (syaddah + vokal + alif kecil + ha).
+ *  FATHAH DIHAPUS BILA ADA ALIF KECIL (Adam 2026-12-01, lanjutan:
+ *  "kalo dah ada alif kecil, yang fathah biasa dihapus, biar gak
+ *  menganggu. Kalo dua duanya ada, kayak ketumpuk tumpuk" — berlaku
+ *  juga untuk kata lain, bukan cuma kata Allah). Bila sebuah huruf
+ *  membawa alif kecil (U+0670), fathah biasa (U+064E) pada huruf
+ *  yang sama DIHAPUS — jangan tampil dua-duanya menumpuk. Bacaan
+ *  TIDAK berubah: alif kecil itu sendiri vokal panjang "aa"-nya
+ *  (fathah-nya redundan). Cakupan terverifikasi di seluruh Qur'an:
+ *  4.010 pasangan fathah+alif kecil (2.704 kata Allah + 1.306 kata
+ *  lain yang memang sudah ber-alif kecil di teks imlai: ذَٰلِكَ,
+ *  وَلَٰكِن, أُولَٰٓئِكَ, إِلَٰهَ, الرَّحْمَٰنِ, هَٰذَا, dll).
+ *  1.909 alif kecil sesudah alef maksura (عَلَىٰ, مُوسَىٰ) TIDAK
+ *  disentuh — tidak ada fathah di sana (yang langsung mendahului
+ *  alif kecil adalah alef maksura, bukan fathah). Data membuktikan
+ *  TIDAK ADA alif kecil yang didahului dhamah/kasrah di seluruh
+ *  Qur'an — hanya fathah. Langkah ini jalan SETELAH penyisipan
+ *  alif kecil kata Allah, dan idempoten (sekali dihapus, tidak ada
+ *  lagi fathah sebelum alif kecil). */
 const ALLAH_DAGGER_RE =
   /([\u0627\u0622\u0671]\u0644\u0644|\u0644\u0651?\u0650\u0644)(?:\u0651([\u064e\u064f\u0650])|([\u064e\u064f\u0650])\u0651)\u0647(?=[\u064e\u064f\u0650\u064b\u064c\u064d](?:\u0645(?:\u0651[\u064e\u064f\u0650]|[\u064e\u064f\u0650]\u0651))?(?:[ \u06d6-\u06dc\u06dd\u06de\u06e9\u200c]|$))/g;
 
 export function normalizeArabicText(s: string): string {
   return s
     .replace(/\u0672/g, "\u0670")
-    .replace(ALLAH_DAGGER_RE, "$1\u0651$2$3\u0670\u0647");
+    .replace(ALLAH_DAGGER_RE, "$1\u0651$2$3\u0670\u0647")
+    .replace(/\u064e\u0670/g, "\u0670");
 }
 
 export const READER_FONT_SIZES: ReaderFontSize[] = ["md", "lg", "xl", "xxl"];

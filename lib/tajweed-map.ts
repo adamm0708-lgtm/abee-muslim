@@ -1263,10 +1263,16 @@ export function mapVerse(
   // Titik sisip: SETELAH vokal pada lam kedua — advancePastTrailing
   // dari lam kedua — BUKAN langsung setelah lamnya.
   // Pass ini jalan SELALU (tidak butuh uthmaniText): teks online
-  // sudah dinormalisasi dulu (api.ts:671) sehingga di sini terhitung
-  // alreadyPresent; teks tertanam Juz 30 (lib/data.ts) masuk sebagai
-  // arabicLines dan di sini ditempatkan (placed). Idempoten: bila
-  // U+0670 sudah ada setelah vokal, hanya dihitung, tidak digandakan.
+  // sudah dinormalisasi dulu (api.ts:671) dan teks tertanam Juz 30
+  // juga dinormalisasi (components/quran.tsx) sehingga di sini
+  // terhitung alreadyPresent; ditempatkan (placed) hanya bila
+  // input belum dinormalisasi. Idempoten: bila U+0670 sudah ada
+  // setelah vokal, hanya dihitung, tidak digandakan.
+  // FATHAH DIHAPUS (Adam 2026-12-01, lanjutan): normalizeArabicText
+  // menghapus fathah biasa bila ada alif kecil — jadi bentuk yang
+  // masuk ke sini adalah syaddah + alif kecil + ha, TANPA vokal di
+  // antaranya. Bentuk itu dikenali sebagai sudah-ada (fathaRemoved)
+  // supaya alreadyPresent tetap terhitung.
   const ALLAH_ALIF = new Set(["\u0627", "\u0622", "\u0671"]);
   const ALLAH_VOWEL = new Set(["\u064e", "\u064f", "\u0650"]);
   const ALLAH_TANWIN = new Set(["\u064b", "\u064c", "\u064d"]);
@@ -1290,7 +1296,11 @@ export function mapVerse(
     while (i < simChars.length) {
       let lam2 = -1;
       let vowelIdx = -1;
+      // Fathah sudah dihapus: syaddah + alif kecil + ha (tanpa vokal
+      // di antaranya) berarti sudah-ada, bukan untuk ditempatkan.
+      let fathaRemoved = false;
       // Bentuk A: alif + lam + lam + syaddah + vokal (+ alif kecil + ha / ha)
+      //   atau syaddah + alif kecil + ha (fathah sudah dihapus)
       if (
         ALLAH_ALIF.has(simChars[i] ?? "") &&
         simChars[i + 1] === "\u0644" &&
@@ -1300,8 +1310,20 @@ export function mapVerse(
       ) {
         lam2 = i + 2;
         vowelIdx = i + 4;
+      } else if (
+        ALLAH_ALIF.has(simChars[i] ?? "") &&
+        simChars[i + 1] === "\u0644" &&
+        simChars[i + 2] === "\u0644" &&
+        simChars[i + 3] === "\u0651" &&
+        simChars[i + 4] === "\u0670" &&
+        simChars[i + 5] === "\u0647"
+      ) {
+        lam2 = i + 2;
+        vowelIdx = i + 4;
+        fathaRemoved = true;
       } else if (simChars[i] === "\u0644") {
         // Bentuk B: lam (+ syaddah) + kasrah + lam + syaddah + vokal (+ alif kecil + ha / ha)
+        //   atau syaddah + alif kecil + ha (fathah sudah dihapus)
         const off = simChars[i + 1] === "\u0651" ? 1 : 0;
         if (
           simChars[i + 1 + off] === "\u0650" &&
@@ -1311,6 +1333,16 @@ export function mapVerse(
         ) {
           lam2 = i + 2 + off;
           vowelIdx = i + 4 + off;
+        } else if (
+          simChars[i + 1 + off] === "\u0650" &&
+          simChars[i + 2 + off] === "\u0644" &&
+          simChars[i + 3 + off] === "\u0651" &&
+          simChars[i + 4 + off] === "\u0670" &&
+          simChars[i + 5 + off] === "\u0647"
+        ) {
+          lam2 = i + 2 + off;
+          vowelIdx = i + 4 + off;
+          fathaRemoved = true;
         }
       }
       if (lam2 === -1) {
@@ -1318,11 +1350,15 @@ export function mapVerse(
         continue;
       }
       // Setelah vokal: ha langsung (belum ada alif kecil — tempatkan),
-      // atau alif kecil + ha (sudah ada — hitung saja). Bila bukan
-      // keduanya, bukan kata Allah — lanjut.
+      // atau alif kecil + ha (sudah ada — hitung saja). Bila fathah
+      // sudah dihapus, alif kecil tepat sebelum ha — sudah ada juga.
+      // Bila bukan ketiganya, bukan kata Allah — lanjut.
       let haIdx = -1;
       let already = false;
-      if (simChars[vowelIdx + 1] === "\u0670" && simChars[vowelIdx + 2] === "\u0647") {
+      if (fathaRemoved) {
+        haIdx = vowelIdx + 1;
+        already = true;
+      } else if (simChars[vowelIdx + 1] === "\u0670" && simChars[vowelIdx + 2] === "\u0647") {
         haIdx = vowelIdx + 2;
         already = true;
       } else if (simChars[vowelIdx + 1] === "\u0647") {
