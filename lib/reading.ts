@@ -19,9 +19,38 @@ export type ReaderFontSize = "md" | "lg" | "xl" | "xxl";
  *  bukan bulatan besar seperti di UthmanicHafs dulu). Teks Simple tidak
  *  mengandung U+06DF, jadi penghapusan ini tidak mengubah teks Simple;
  *  satu-satunya teks yang kini memuat sifir adalah teks hasil mapper +
- *  teks tertanam Juz 30 (109:4) — keduanya memang harus menampilkannya. */
+ *  teks tertanam Juz 30 (109:4) — keduanya memang harus menampilkannya.
+ *  ALIF KECIL KATA ALLAH (Adam 2026-12-01): mushaf cetak menulis
+ *  "alhamdulillaahi" (QS. Saba' 34:1, Al-Fatihah 1:2) dengan alif kecil
+ *  (dagger alif U+0670) di atas lam kedua — dibaca 2 ketukan — tapi teks
+ *  digital (Quran.com text_imlaei DAN text_uthmani) TIDAK mengandung
+ *  U+0670 pada kata Allah sama sekali, jadi tanda ini TIDAK BISA
+ *  dikembalikan dari Uthmani seperti mad silah — harus aturan kata
+ *  eksplisit di sini (dan pass yang sama di mapper, lib/tajweed-map.ts).
+ *  Cakupan terverifikasi di seluruh Qur'an: 2.704 kemunculan di teks
+ *  imlaei Quran.com (2.816 di teks AlQuran Cloud quran-simple — selisih
+ *  112 adalah basmalah yang di imlaei tidak termasuk teks ayat).
+ *  Dua bentuk: (A) alif + lam + lam + syaddah + vokal + ha; (B) lam
+ *  (+ syaddah) + kasrah + lam + syaddah + vokal + ha — li + Allah
+ *  dengan alif elided, mis. لِلَّهِ dan لِّلَّهِ (14 tempat, syaddah
+ *  pada lam li). Lookahead setelah ha (vokal/tanwin, lalu opsional
+ *  meem+syaddah+vokal untuk اللَّهُمَّ, lalu spasi / tanda waqaf /
+ *  akhir string) mengeluarkan اللَّهْوِ (ha+sukun) dan اللَّهَبِ
+ *  (ha+vokal+huruf). Idempoten: setelah U+0670 tersisip, pola tidak
+ *  cocok lagi (ha tidak lagi langsung setelah vokal).
+ *  URUTAN DIAKRITIK (2026-12-01): teks Qur'an (imlaei + tertanam)
+ *  menulis syaddah DULU baru vokal (kanonik), tapi teks doa/wirid
+ *  yang diketik tangan di lib/data.ts menulis vokal DULU baru syaddah
+ *  (52 kemunculan kata Allah, termasuk 2 basmalah hardcoded) — regex
+ *  menerima KEDUA urutan itu dan menormalisasi keluarannya ke urutan
+ *  kanonik (syaddah + vokal + alif kecil + ha). */
+const ALLAH_DAGGER_RE =
+  /([\u0627\u0622\u0671]\u0644\u0644|\u0644\u0651?\u0650\u0644)(?:\u0651([\u064e\u064f\u0650])|([\u064e\u064f\u0650])\u0651)\u0647(?=[\u064e\u064f\u0650\u064b\u064c\u064d](?:\u0645(?:\u0651[\u064e\u064f\u0650]|[\u064e\u064f\u0650]\u0651))?(?:[ \u06d6-\u06dc\u06dd\u06de\u06e9\u200c]|$))/g;
+
 export function normalizeArabicText(s: string): string {
-  return s.replace(/\u0672/g, "\u0670");
+  return s
+    .replace(/\u0672/g, "\u0670")
+    .replace(ALLAH_DAGGER_RE, "$1\u0651$2$3\u0670\u0647");
 }
 
 export const READER_FONT_SIZES: ReaderFontSize[] = ["md", "lg", "xl", "xxl"];

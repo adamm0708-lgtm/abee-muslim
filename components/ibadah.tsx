@@ -1851,7 +1851,7 @@ function YasinReader({
         ) : (
           <>
             <p className={`arabic mb-5 text-center text-neutral-900 dark:text-neutral-100 ${arabicClass}`}>
-              بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+              {normalizeArabicText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ")}
             </p>
             <p className={`mushaf text-neutral-900 dark:text-neutral-100 ${arabicClass}`}>
               {ayahs.map((a) => (

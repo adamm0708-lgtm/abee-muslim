@@ -515,6 +515,9 @@ export type MapResult = {
   silahRepresented: number; // silah dilewati — Simple sudah punya huruf waw/yeh penuh (mis. يستحيي 2:26)
   silahFallback: number; // silah dijangkar ke huruf sebelumnya
   silahUnplaced: string[]; // silah gagal dipetakan (harus KOSONG)
+  allahDaggerPlaced: number; // alif kecil U+0670 pada kata Allah yang ditempatkan (teks tertanam)
+  allahDaggerAlreadyPresent: number; // sudah ada (teks online dinormalisasi dulu — idempotensi)
+  allahDaggerUnplaced: string[]; // harus KOSONG (penempatan pola kata, tidak bisa gagal)
   msiPlaced: number; // tanda waqaf MSI yang ditambahkan (baru)
   msiAlready: number; // tanda waqaf MSI yang sudah ada (posisi + lambang sama)
   msiConflict: number; // tanda Madinah yang DIGANTI tanda MSI (MSI menang)
@@ -951,6 +954,9 @@ export function mapVerse(
     silahRepresented: 0,
     silahFallback: 0,
     silahUnplaced: [],
+    allahDaggerPlaced: 0,
+    allahDaggerAlreadyPresent: 0,
+    allahDaggerUnplaced: [],
     msiPlaced: 0,
     msiAlready: 0,
     msiConflict: 0,
@@ -1241,6 +1247,124 @@ export function mapVerse(
     });
   }
 
+  // --- Kembalikan alif kecil (dagger alif U+0670) pada kata Allah ---
+  // (Adam 2026-12-01: "alhamdulillaahi" dibaca 2 ketukan di mushaf —
+  // alif kecil di atas lam kedua — tapi teks digital menampilkannya
+  // sebagai fatha biasa, 1 ketukan.)
+  // Teks digital (Quran.com text_imlaei DAN text_uthmani) TIDAK
+  // mengandung U+0670 pada kata Allah sama sekali, jadi tanda ini
+  // TIDAK BISA dikembalikan dari Uthmani seperti mad silah — harus
+  // aturan kata eksplisit (sama seperti normalizeArabicText di
+  // lib/reading.ts). Dua bentuk: (A) alif + lam + lam + syaddah +
+  // vokal + ha; (B) lam (+ syaddah) + kasrah + lam + syaddah + vokal
+  // + ha (li + Allah, alif elided — لِلَّهِ, dan لِّلَّهِ dengan
+  // syaddah pada lam li, 14 tempat). Lookahead setelah ha
+  // mengeluarkan اللَّهْوِ (ha+sukun) dan اللَّهَبِ (ha+vokal+huruf).
+  // Titik sisip: SETELAH vokal pada lam kedua — advancePastTrailing
+  // dari lam kedua — BUKAN langsung setelah lamnya.
+  // Pass ini jalan SELALU (tidak butuh uthmaniText): teks online
+  // sudah dinormalisasi dulu (api.ts:671) sehingga di sini terhitung
+  // alreadyPresent; teks tertanam Juz 30 (lib/data.ts) masuk sebagai
+  // arabicLines dan di sini ditempatkan (placed). Idempoten: bila
+  // U+0670 sudah ada setelah vokal, hanya dihitung, tidak digandakan.
+  const ALLAH_ALIF = new Set(["\u0627", "\u0622", "\u0671"]);
+  const ALLAH_VOWEL = new Set(["\u064e", "\u064f", "\u0650"]);
+  const ALLAH_TANWIN = new Set(["\u064b", "\u064c", "\u064d"]);
+  const ALLAH_END = new Set([
+    " ",
+    "\u06d6",
+    "\u06d7",
+    "\u06d8",
+    "\u06d9",
+    "\u06da",
+    "\u06db",
+    "\u06dc",
+    "\u06dd",
+    "\u06de",
+    "\u06e9",
+    ZWNJ,
+  ]);
+  const allahAfter = new Map<number, string>(); // insertAt idx -> U+0670
+  {
+    let i = 0;
+    while (i < simChars.length) {
+      let lam2 = -1;
+      let vowelIdx = -1;
+      // Bentuk A: alif + lam + lam + syaddah + vokal (+ alif kecil + ha / ha)
+      if (
+        ALLAH_ALIF.has(simChars[i] ?? "") &&
+        simChars[i + 1] === "\u0644" &&
+        simChars[i + 2] === "\u0644" &&
+        simChars[i + 3] === "\u0651" &&
+        ALLAH_VOWEL.has(simChars[i + 4] ?? "")
+      ) {
+        lam2 = i + 2;
+        vowelIdx = i + 4;
+      } else if (simChars[i] === "\u0644") {
+        // Bentuk B: lam (+ syaddah) + kasrah + lam + syaddah + vokal (+ alif kecil + ha / ha)
+        const off = simChars[i + 1] === "\u0651" ? 1 : 0;
+        if (
+          simChars[i + 1 + off] === "\u0650" &&
+          simChars[i + 2 + off] === "\u0644" &&
+          simChars[i + 3 + off] === "\u0651" &&
+          ALLAH_VOWEL.has(simChars[i + 4 + off] ?? "")
+        ) {
+          lam2 = i + 2 + off;
+          vowelIdx = i + 4 + off;
+        }
+      }
+      if (lam2 === -1) {
+        i += 1;
+        continue;
+      }
+      // Setelah vokal: ha langsung (belum ada alif kecil — tempatkan),
+      // atau alif kecil + ha (sudah ada — hitung saja). Bila bukan
+      // keduanya, bukan kata Allah — lanjut.
+      let haIdx = -1;
+      let already = false;
+      if (simChars[vowelIdx + 1] === "\u0670" && simChars[vowelIdx + 2] === "\u0647") {
+        haIdx = vowelIdx + 2;
+        already = true;
+      } else if (simChars[vowelIdx + 1] === "\u0647") {
+        haIdx = vowelIdx + 1;
+      } else {
+        i = vowelIdx + 1;
+        continue;
+      }
+      // Lookahead setelah ha: vokal/tanwin, lalu opsional
+      // meem+syaddah+vokal (اللَّهُمَّ), lalu spasi / tanda waqaf /
+      // U+06DD / U+06DE / U+06E9 / ZWNJ / akhir string.
+      let j = haIdx + 1;
+      const afterHa = simChars[j];
+      if (afterHa === undefined || !(ALLAH_VOWEL.has(afterHa) || ALLAH_TANWIN.has(afterHa))) {
+        i = haIdx + 1;
+        continue;
+      }
+      j += 1;
+      if (
+        simChars[j] === "\u0645" &&
+        simChars[j + 1] === "\u0651" &&
+        ALLAH_VOWEL.has(simChars[j + 2] ?? "")
+      ) {
+        j += 3;
+      }
+      if (j < simChars.length && !ALLAH_END.has(simChars[j])) {
+        i = haIdx + 1;
+        continue;
+      }
+      // Kata Allah terkonfirmasi — sisipkan alif kecil setelah vokal
+      // pada lam kedua (atau hitung sudah ada).
+      if (already) {
+        res.allahDaggerAlreadyPresent += 1;
+      } else {
+        const insertAt = advancePastTrailing(simChars, lam2);
+        allahAfter.set(insertAt, "\u0670");
+        res.allahDaggerPlaced += 1;
+      }
+      i = haIdx + 1;
+    }
+  }
+
   // --- Tempatkan tanda waqaf MSI (Mushaf Standar Indonesia) ---
   // Sumbernya teks MSI (msiText, dari equran.id) — BUKAN teks Uthmani:
   // Uthmani/Madinah tidak memiliki tanda waqaf di akhir ayat (0 di
@@ -1377,7 +1501,9 @@ export function mapVerse(
   // sebagai teks polos bila tidak (urutan: silah dulu, lalu maddah,
   // lalu sifir — urutan Uthmani; silah sebelum maddah supaya pada mad
   // silah kubra maddah-nya menempel pada waw/yeh kecil, bukan pada
-  // vokal dhamir).
+  // vokal dhamir). Alif kecil kata Allah disisipkan tepat setelah
+  // vokal pada lam kedua — di dalam span yang sama bila vokalnya
+  // berwarna.
   // Tanda saktah yang disisipkan (2 tempat) dirender dalam span wq
   // sendiri (tutup span warna sementara, lalu buka lagi) — sama seperti
   // tanda waqaf yang sudah ada di teks Simple: tiap tanda waqaf
@@ -1407,6 +1533,8 @@ export function mapVerse(
     if (maddahAfter.has(idx)) out.push(MADDAH);
     const zero = zeroAfter.get(idx);
     if (zero !== undefined) out.push(zero);
+    const allah = allahAfter.get(idx);
+    if (allah !== undefined) out.push(allah);
     if (saktahAfter.has(idx)) {
       // Saktah = tanda waqaf yang berdiri sendiri: tutup span warna,
       // render dalam span wq, lalu biarkan huruf berikutnya membuka
@@ -1442,6 +1570,7 @@ export function mapVerse(
           (silahAfter.get(i) ?? "") +
           (maddahAfter.has(i) ? MADDAH : "") +
           (zeroAfter.get(i) ?? "") +
+          (allahAfter.get(i) ?? "") +
           (saktahAfter.has(i) ? SAKTAH : "") +
           (msiInsert.get(i) ?? "")
       )
@@ -1465,9 +1594,9 @@ function range(a: number, b: number): number[] {
  * fetchSurahMsi (sumber tanda waqaf MSI, termasuk akhir ayat; boleh
  * tidak ada — waqaf MSI tidak ditambahkan bila tidak ada). Mengembalikan
  * per ayat: `html` (teks Simple + warna tajwid + maddah + sifir +
- * saktah + waqaf MSI + penanda juz/sajdah) dan `plain` (teks Simple + tanda yang
- * dikembalikan, tanpa warna — dipakai saat toggle Warna Tajwid OFF dan
- * di Yasin). Bila jumlah baris tidak sama, kembalikan null (pemanggil
+ * saktah + alif kecil kata Allah + waqaf MSI + penanda juz/sajdah) dan `plain`
+ * (teks Simple + tanda yang dikembalikan, tanpa warna — dipakai saat toggle
+ * Warna Tajwid OFF dan di Yasin). Bila jumlah baris tidak sama, kembalikan null (pemanggil
  * memakai teks polos).
  */
 export function mapTajweedSurah(

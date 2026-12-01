@@ -941,7 +941,7 @@ export function BacaPage() {
             <>
               {readerSurah !== 1 && readerSurah !== 9 && (
                 <p className={`mushaf mb-5 !text-center text-neutral-900 dark:text-neutral-100 ${fontSizeClass}`}>
-                  بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                  {normalizeArabicText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ")}
                 </p>
               )}
               <p className={`mushaf ${fontSizeClass} text-neutral-900 dark:text-neutral-100`}>
