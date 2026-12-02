@@ -146,9 +146,18 @@ body {
    <span class="wq"> (lib/tajweed-map.ts) dan diperbesar di sini supaya
    terbaca jelas, seperti di mushaf cetak. line-height .mushaf 1.9 memberi
    ruang di atas baris; tanda saktah (U+06DC, di garis dasar) ikut
-   membesar secukupnya. */
+   membesar secukupnya.
+   UKURAN (Adam 2026-12-03: tanda berhenti "kurang dekat", melayang di
+   tengah celah antar baris): glif waqaf di me_quran duduk 1,05–1,41em di
+   atas garis dasar, sedangkan harakat tertinggi (damma) mencapai 1,37em
+   dan jarak antar baris 1,9em. Pada 1.4em tanda mencapai 1,47–1,97em —
+   puncaknya melewati garis dasar baris di atasnya, jadi terlihat
+   menempel ke baris atas, bukan ke katanya. Pada 1.15em tanda duduk
+   1,21–1,62em: tepat di atas harakat, dekat dengan katanya, dan jelas
+   di bawah baris di atasnya. Saktah (U+06DC) tetap di garis dasar karena
+   penskalaan berpusat di garis dasar. */
 .mushaf .wq {
-  font-size: 1.4em;
+  font-size: 1.15em;
 }
 
 /* Warna tajwid (palet standar Quran.com, disesuaikan agar terbaca di
