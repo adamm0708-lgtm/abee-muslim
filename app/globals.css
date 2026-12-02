@@ -154,10 +154,16 @@ body {
    puncaknya melewati garis dasar baris di atasnya, jadi terlihat
    menempel ke baris atas, bukan ke katanya. Pada 1.15em tanda duduk
    1,21–1,62em: tepat di atas harakat, dekat dengan katanya, dan jelas
-   di bawah baris di atasnya. Saktah (U+06DC) tetap di garis dasar karena
+   di bawah baris di atasnya.
+   REVISI (Adam 2026-12-03, cek live 04:31): 1.15em masih kurang — ج di
+   67:29 sudah nempel, tapi لا di 67:28 masih melayang di celah antar
+   baris, lebih dekat ke baris atas. Pada 1.0em tanda duduk 1,05–1,41em:
+   setinggi harakat (fatha 1,04–1,27em), jadi menyatu dengan gugus
+   harakat katanya sendiri, dan puncaknya 0,49em di bawah garis dasar
+   baris di atasnya. Saktah (U+06DC) tetap di garis dasar karena
    penskalaan berpusat di garis dasar. */
 .mushaf .wq {
-  font-size: 1.15em;
+  font-size: 1em;
 }
 
 /* Warna tajwid (palet standar Quran.com, disesuaikan agar terbaca di
