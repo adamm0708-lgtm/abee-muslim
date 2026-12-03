@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { DZIKIR_WIRID_MENU, IBADAH_MENU } from "@/lib/data";
 import {
+  AhliKuburPage,
   AmalPage,
   AsmaulHusnaPage,
   DoaPage,
@@ -38,6 +39,7 @@ const PAGES: Record<string, () => JSX.Element> = {
   "dzikir-pagi": DzikirPagiPage,
   "dzikir-petang": DzikirPetangPage,
   tahlil: TahlilPage,
+  "ahli-kubur": AhliKuburPage,
   "yasin-tahlil": YasinTahlilPage,
   masjid: MasjidPage,
   kiblat: KiblatPage,

@@ -106,6 +106,7 @@ export const IBADAH_MENU: MenuEntry[] = [
   { slug: "dzikir", label: "Dzikir Harian", icon: "leaf" },
   { slug: "dzikir-wirid", label: "Dzikir dan Wirid", icon: "book" },
   { slug: "tahlil", label: "Tahlil & Doa", icon: "flame" },
+  { slug: "ahli-kubur", label: "Ahli Kubur", icon: "users" },
   { slug: "masjid", label: "Masjid Terdekat", icon: "pin" },
   { slug: "kiblat", label: "Arah Kiblat", icon: "compass" },
   { slug: "amal", label: "Amal Harian", icon: "check" },
@@ -527,6 +528,178 @@ export const TAHLIL_STEPS: TahlilStep[] = [
       "Allahumma shalli 'ala habibika sayyidina Muhammadin wa 'ala alihi wa shahbihi wa sallim (2 kali). Allahumma shalli 'ala habibika sayyidina Muhammadin wa 'ala alihi wa shahbihi wa barik wa sallim ajma'in.",
     translation:
       "Ya Allah, limpahkan rahmat takzim dan keselamatan kepada kekasih-Mu, pemimpin kami, Nabi Muhammad, berikut keluarga dan sahabatnya (2 kali). Ya Allah, limpahkanlah rahmat kepada kekasih-Mu, pemimpin kami, Nabi Muhammad, berikut keluarga dan sahabatnya. Limpahkanlah pula berkah dan keselamatan kepada mereka semua.",
+  },
+];
+
+// ---------- Susunan bacaan tahlil LENGKAP (NU Online / Kitab Majmu' Syarif) ----------
+// Sumber: NU Online, "Susunan Bacaan Tahlil, Doa Arwah Lengkap, dan Terjemahannya"
+// (Muhammad Syakir NF, 21 April 2023), mengutip susunan lengkap dari Kitab
+// Majmu' Syarif. Dibaca lewat reproduksi Laduni.id + Scribd (islam.nu.or.id
+// tidak bisa dibuka dari lingkungan riset); ayat Qur'an di-cross-check ke
+// Quran.com API v4 text_imlaei (2:284-286, 11:73, 33:33, 33:56, 3:173, 8:40).
+// Latin = transliterasi penyusun (sumber tidak memberi Latin); terjemahan dari
+// sumber kecuali ditandai [terjemahan penyusun]. Langkah 2-12 memakai ulang
+// entri TAHLIL_STEPS yang sudah terverifikasi (jangan diketik ulang).
+// BEDA dengan versi ringkas: Al-Falaq/An-Nas dibaca 1x (ringkas 3x), tahlil
+// dibaca 160x (ringkas 100x); tawassul lengkap singkat dan TIDAK punya slot nama.
+export const TAHLIL_LENGKAP: TahlilStep[] = [
+  {
+    no: 1,
+    title: "Pengantar Al-Fatihah (Tawassul)",
+    arabic:
+      "اِلَى حَضْرَةِ النَّبِيِّ صَلَّى اللهُ عَلَيهِ وَسَلَّمَ وَاَلِهِ وصَحْبِهِ شَيْءٌ لِلهِ لَهُمُ الْفَاتِحَةُ",
+    latin:
+      "Ila hadhratin-nabiyyi shallallahu 'alaihi wa sallama wa alihi wa shahbihi, syai'un lillahi lahumul-Fatihah.",
+    translation:
+      "Untuk yang terhormat Nabi Muhammad SAW, segenap keluarga, dan para sahabatnya. Bacaan Al-Fatihah ini kami tujukan kepada Allah dan pahalanya untuk mereka semua. Al-Fatihah.",
+  },
+  { ...TAHLIL_STEPS[1] },
+  { ...TAHLIL_STEPS[2] },
+  { ...TAHLIL_STEPS[3] },
+  {
+    no: 5,
+    title: "Surat Al-Falaq",
+    arabic: TAHLIL_STEPS[4].arabic,
+    latin:
+      "Bismillahirrahmanirrahim. Qul a'udzu bi rabbil-falaq. Min syarri ma khalaq. Wa min syarri ghasiqin idza waqab. Wa min syarrin-naffatsati fil-'uqad. Wa min syarri hasidin idza hasad.",
+    translation:
+      "Dengan menyebut nama Allah yang Maha Pengasih lagi Maha Penyayang. Katakanlah, 'Aku berlindung kepada Tuhan yang menguasai waktu subuh dari kejahatan makhluk-Nya. Dari kejahatan malam apabila telah gelap gulita. Dan dari kejahatan wanita-wanita tukang sihir yang mengembus nafasnya pada buhul-buhul. Dan dari kejahatan orang-orang yang dengki apabila ia mendengki.'",
+  },
+  { ...TAHLIL_STEPS[5] },
+  {
+    no: 7,
+    title: "Surat An-Nas",
+    arabic: TAHLIL_STEPS[6].arabic,
+    latin:
+      "Bismillahirrahmanirrahim. Qul a'udzu bi rabbin-nas. Malikin-nas. Ilahin-nas. Min syarril-waswasil-khannas. Alladzi yuwaswisu fi shudurin-nas. Minal-jinnati wan-nas.",
+    translation:
+      "Dengan menyebut nama Allah yang Maha Pengasih lagi Maha Penyayang. Katakanlah, 'Aku berlindung kepada Tuhan manusia, Raja manusia, Sesembahan manusia, dari kejahatan bisikan setan yang biasa bersembunyi. Yang membisikkan kejahatan ke dalam dada manusia. Dari setan dan manusia.'",
+  },
+  { ...TAHLIL_STEPS[7] },
+  { ...TAHLIL_STEPS[8] },
+  { ...TAHLIL_STEPS[9] },
+  { ...TAHLIL_STEPS[10] },
+  { ...TAHLIL_STEPS[11] },
+  {
+    no: 13,
+    title: "Surat Al-Baqarah Ayat 284–286",
+    arabic:
+      "لِلَّهِ مَا فِى السَّمَوَاتِ وَمَا فِى الْاَرْضِ. وَاِنْ تُبْدُوْا مَا فِى اَنْفُسِكُمْ اَوْ تَخْفُوْهُ يُحَاسِبْكُمْ بِهِ اللهُ. فَيَغْفِرُ لَمِنْ يَّشَاءُ وَيُعْذِّبُ مَنْ يَّشَاءُ. وَاللهُ عَلَى كُلِّ شَىْءٍ قَدِيْرٌ. اَمَنَ الرَّسُوْلُ بِمَا اُنْزِلَ اِلَيْهِ مِنْ رَّبِّهِ وَالْمُؤْمِنُوْنَ. كُلٌّ اَمَنَ بِاللهِ وَمَلَائِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ. لَا نُفَرِّقُ بَيْنَ اَحَدٍ مِّنْ رُّسُلِهِ. وَقَالُوْا سَمِعْنَا وَاَطَعْنَا غُفْرَانَكَ رَبَّنَا وَاِلَيْكَ الْمَصِيْرُ. لَا يُكَلِّفُ اللهُ نَفْسًا اِلَّا وُسْعَهَا. لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا اكَتْسَبَتْ. رَبَّنَا لَا تُؤَاخِذْنَا اِنْ نَسِيْنَا اَوْ اَخْطَاْنَا. رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا اِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِيْنَ مِنْ قَبْلِنَا. رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ. وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا اَنْتَ مَوْلَانَا فَانْصُرْنَا عَلَى الْقَوْمِ الْكَافِرِيْنَ",
+    latin:
+      "Lillahi ma fis-samawati wa ma fil-ardh. Wa in tubdu ma fi anfusikum au tukhfuhu yuhasibkum bihillah. Fa yaghfiru liman yasya' wa yu'adzdzibu man yasya'. Wallahu 'ala kulli syai'in qadir. Amanar-rasulu bima unzila ilaihi mir-rabbihi wal-mu'minun. Kullun amana billahi wa mala'ikatihi wa kutubihi wa rusulihi. La nufarriqu baina ahadim mir-rusulihi. Wa qalu sami'na wa atha'na, ghufranaka rabbana wa ilaikal-mashir. La yukallifullahu nafsan illa wus'aha. Laha ma kasabat wa 'alaiha maktasabat. Rabbana la tu'akhidzna in nasina au akhtha'na. Rabbana wa la tahmil 'alaina ishran kama hamaltahu 'alal-ladzina min qablina. Rabbana wa la tuhammilna ma la thaqata lana bihi. Wa'fu 'anna waghfir lana warhamna, anta maulana fanshurna 'alal-qaumil-kafirin.",
+    translation:
+      "Hanya milik Allah segala yang ada di langit dan yang ada di bumi. Jika kamu menyatakan atau merahasiakan apa saja yang di hatimu, maka kamu dengan itu semua tetap akan diperhitungkan oleh Allah. Dia akan mengampuni dan menyiksa orang yang dikehendaki. Allah maha kuasa atas segala sesuatu. Rasulullah dan orang-orang yang beriman mempercayai apa saja yang diturunkan kepadanya dari Tuhannya. Semuanya beriman kepada Allah, para malaikat-Nya, kitab-kitab-Nya, dan kepada para utusan-Nya. 'Kami tidak membeda-bedakan seorang rasul dari lainnya.' Mereka berkata, 'Kami mendengar dan kami menaati. Ampunan-Mu, wahai Tuhan kami, yang kami harapkan. Hanya kepada-Mu tempat kembali.' Allah tidak membebani seseorang kecuali dengan kemampuannya. Ia mendapat balasan atas apa yang dia perbuat dan siksaan dari apa yang dia lakukan. 'Tuhan kami, janganlah Kau siksa kami jika kami terlupa atau salah. Tuhan kami, jangan Kau tanggungkan pada kami beban berat sebagaimana Kaubebankan kaum sebelum kami. Jangan pula Kaubebankan pada kami sesuatu yang kami tidak mampu. Ampunilah kami. Kasihanilah kami. Kau pemimpin kami. Tolonglah kami menghadapi golongan kafir.'",
+  },
+  {
+    no: 14,
+    title: "Surat Hud Ayat 73",
+    count: "3x",
+    arabic:
+      "ارْحَمْنَا، يَا اَرْحَمَ الرَّاحِمِيْنَ (3x)\n\nرَحْمَةُ اللهِ وَبَرَكَاتُهُ عَلَيْكُمْ أَهْلَ الْبَيْتِ إِنَّهُ حَمِيدٌ مَجِيدٌ",
+    latin:
+      "Irhamna, ya arhamar-rahimin. (3 kali) Rahmatullahi wa barakatuhu 'alaikum ahlal-bait, innahu hamidum-majid.",
+    translation:
+      "Kasihani kami, wahai Tuhan yang maha kasih. (3 kali) Rahmat Allah dan berkah-Nya (dilimpahkan) atas kamu, wahai ahlul bait. Sesungguhnya Allah Maha Terpuji lagi Maha Mulia. [Bagian kedua terjemahan penyusun dari ayat 11:73]",
+  },
+  {
+    no: 15,
+    title: "Surat Al-Ahzab Ayat 33",
+    arabic:
+      "اِنَّمَا يُريِدُ اللهُ لِيُذْهِبَ عَنْكُمُ الرِّجْسَ اَهْلَ الْبَيْتِ وَيُطَهِّرَكُمْ تَطْهِيْرًا",
+    latin:
+      "Innama yuriduillahu li yudzhiba 'ankumur-rijsa ahlal-baiti wa yuthahhirakum tathhira.",
+    translation:
+      "Sungguh Allah berkehendak menghilangkan segala kotoran padamu, wahai ahlul bait, dan menyucikanmu sebersih-bersihnya.",
+  },
+  {
+    no: 16,
+    title: "Surat Al-Ahzab Ayat 56",
+    arabic:
+      "اِنَّ اللهَ وَمَلاَئِكَتَهُ يُصَلُّوْنَ عَلَى النَّبِيِّ، يَا أَيُّهَا الَّذِيْنَ آمَنُوْا صَلُّوْا عَلَيْهِ وَسَلِّمُوْا تَسْلِيْمًا",
+    latin:
+      "Innallaha wa mala'ikatahu yushalluna 'alan-nabiyyi, ya ayyuhal-ladzina amanu shallu 'alaihi wa sallimu taslima.",
+    translation:
+      "Sungguh Allah dan para malaikat-Nya bershalawat untuk nabi. Wahai orang-orang yang beriman, bacalah shalawat untuknya dan ucapkanlah salam penghormatan kepadanya.",
+  },
+  {
+    no: 17,
+    title: "Shalawat Nabi",
+    count: "3x",
+    arabic:
+      "اَلَّلهُمَّ صَلِّ أَفْضَلَ صَلَاةٍ عَلَى أَسْعَدِ مَخْلُوْقَاتِكَ سَيِّدِنَا مُحَمَّدٍ وَعَلَى اَلِهِ وَصَحْبِهِ وَسَلِّمْ، عَدَدَ مَعْلُوْمَاتِكَ وَمِدَادَ كَلِمَاتِكَ كُلَّمَا ذَكَرَكَ الذَّاكِرُوْنَ وَغَفَلَ عَنْ ذِكْرِكَ الْغَافِلُوْنَ",
+    latin:
+      "Allahumma shalli afdhala shalatin 'ala as'adi makhluqatika sayyidina Muhammadin wa 'ala alihi wa shahbihi wa sallim, 'adada ma'lumatika wa midada kalimatika kullama dzakarakadz-dzakiruna wa ghafala 'an dzikrikal-ghafilun. (3 kali)",
+    translation:
+      "Ya Allah, tambahkanlah rahmat dan kesejahteraan untuk pemimpin dan tuan kami Nabi Muhammad SAW, serta keluarganya, sebanyak pengetahuan-Mu dan sebanyak tinta kalimat-kalimat-Mu pada saat zikir orang-orang yang ingat dan pada saat lengah orang-orang yang lalai berzikir kepada-Mu.",
+  },
+  {
+    no: 18,
+    title: "Salam Nabi",
+    arabic:
+      "وَسَلِّمْ وَرَضِيَ اللهُ تَعَالَى عَنْ اَصْحَابِ سَيِّدِنَا رَسُوْلِ اللهِ اَجْمَعِيْنَ",
+    latin:
+      "Wa sallim wa radiyallahu ta'ala 'an ashhabi sayyidina rasulillahi ajma'in.",
+    translation:
+      "Semoga Allah yang maha suci dan tinggi meridhai para sahabat dari pemimpin kami (Rasulullah).",
+  },
+  {
+    no: 19,
+    title: "Surat Ali Imran Ayat 173 dan Surat Al-Anfal Ayat 40",
+    arabic:
+      "حَسْبُنَا اللهُ وَنِعْمَ الْوَكِيْلُ. نِعْمَ الْمَوْلَى وَنِعْمَ النَّصِيْرُ",
+    latin:
+      "Hasbunallahu wa ni'mal-wakil. Ni'mal-maula wa ni'man-nashir.",
+    translation:
+      "'Cukup Allah bagi kami. Dia sebaik-baik wakil.' (Ali Imran 173). 'Dia sebaik-baik pemimpin dan penolong.' (Al-Anfal 40).",
+  },
+  {
+    no: 20,
+    title: "Hauqalah",
+    arabic:
+      "وَلَاحَوْلَ وَلَا قُوَّةَ اِلَّا بِاللهِ العَلِيِّ الْعَظِيْمِ",
+    latin:
+      "Wa la haula wa la quwwata illa billahil-'aliyyil-'azhim.",
+    translation:
+      "Tidak ada daya dan kekuatan kecuali dengan pertolongan Allah yang maha tinggi dan agung.",
+  },
+  {
+    no: 21,
+    title: "Istighfar",
+    count: "3x",
+    arabic:
+      "اَسْتَغْفِرُاللهَ الْعَظِيْمَ، الَّذِيْ لَا اِلَهَ اِلَّا هُوَ الحَيُّ القَيُّوْمُ وَأَتُوْبُ إِلَيْهِ (3x)",
+    latin:
+      "Astaghfirullahal-'azhim, alladzi la ilaha illa huwal-hayyul-qayyum wa atubu ilaih. (3 kali)",
+    translation:
+      "Saya mohon ampun kepada Allah yang maha agung, (Allah) yang tiada tuhan selain Dia yang maha hidup, lagi terjaga. Aku bertobat kepada-Nya. (3 kali)",
+  },
+  {
+    no: 22,
+    title: "Hadits Keutamaan Tahlil",
+    arabic:
+      "اَفْضَلُ الذِّكْرِ فَاعْلَمْ اَنَّهُ لَااِلَهَ اِلَّا اللهُ، حَيٌّ مَوْجُوْدٌ\n\nلَااِلَهَ اِلَّا اللهُ، حَيٌّ مَعْبُوْدٌ\n\nلَااِلَهَ اِلَّا اللهُ، حَىٌّ بَاقٍ الَّذِيْ لَا يَمُوْتُ",
+    latin:
+      "Afdhaludz-dzikri fa'lam annahu la ilaha illallah, hayyun maujud. La ilaha illallah, hayyun ma'bud. La ilaha illallah, hayyun baqin alladzi la yamut.",
+    translation:
+      "Sebaik-baik zikir — ketahuilah — adalah lafal 'La ilaha illallah', tiada tuhan selain Allah, zat yang hidup dan ujud. Tiada tuhan selain Allah, zat yang hidup dan disembah. Tiada tuhan selain Allah, zat kekal yang takkan mati.",
+  },
+  {
+    no: 23,
+    title: "Tahlil",
+    count: "160x",
+    arabic: "لَااِلَهَ اِلَّا اللهُ",
+    latin: "La ilaha illallah. (160 kali)",
+    translation: "Tiada tuhan selain Allah. (160 kali)",
+  },
+  {
+    no: 24,
+    title: "Dua Kalimat Syahadat",
+    arabic:
+      "لَا اِلَهَ اِلَّا اللهُ مُحَمَّدٌ رَّسُوْلُ اللهِ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ\n\nعَلَيْهَا نَحْيَا وَعَلَيْهَا نَمُوْتُ وَعَلَيْهَا نُبْعَثُ إِنْ شَاءَ اللهُ تَعَالَى مِنَ الآمِنِيْنَ",
+    latin:
+      "La ilaha illallah, Muhammadur-rasulullah shallallahu 'alaihi wa sallam. 'Alaiha nahya wa 'alaiha namut wa 'alaiha nub'atsu in sya'allahu ta'ala minal-aminin.",
+    translation:
+      "Tiada tuhan selain Allah. Nabi Muhammad SAW utusan-Nya. Dengan kalimat itu, kami hidup. Dengannya, kami wafat. Dengannya pula insya Allah kelak kami dibangkitkan termasuk orang yang aman.",
   },
 ];
 
@@ -1322,6 +1495,10 @@ export type DoaTahlilPart = {
   arabic: string;
   latin: string;
   translation: string;
+  /** Bentuk perempuan (kata ganti "ha") — dipakai B.b.12 doa tahlil lengkap bila nama yang didoakan perempuan. */
+  arabicFemale?: string;
+  latinFemale?: string;
+  translationFemale?: string;
 };
 
 export const DOA_TAHLIL: DoaTahlilPart[] = [
@@ -1360,6 +1537,157 @@ export const DOA_TAHLIL: DoaTahlilPart[] = [
       "Rabbana arinal-haqqa haqqan warzuqnat-tiba'ah, wa arinal-bathila bathilan warzuqnaj-tinabah. Rabbana atina fid-dunya hasanatan wa fil-akhirati hasanatan wa qina 'adzaban-nar. Subhana rabbika rabbil-'izzati 'amma yashifun, wa salamun 'alal-mursalin, wal-hamdulillahi rabbil-'alamin. Al-Fatihah.",
     translation:
       "Tuhan kami, tunjukkanlah kami kebenaran dengan jelas, jadikanlah kami pengikutnya; tunjukkanlah kami perkara batil dengan jelas, dan jadikanlah kami menjauhinya. Tuhan kami, berikanlah kami kebaikan di dunia dan kebaikan di akhirat, dan jagalah kami dari siksa api neraka. Maha Suci Tuhanmu, Tuhan yang Maha Mulia, dari sifat yang mereka berikan. Semoga keselamatan tetap tercurah kepada para utusan, dan segala puji bagi Allah, Tuhan semesta alam. Al-Fatihah.",
+  },
+];
+
+// ---------- Doa Tahlil LENGKAP (NU Online / Kitab Majmu' Syarif) ----------
+// Sumber: NU Online, "Susunan Bacaan Tahlil, Doa Arwah Lengkap, dan Terjemahannya"
+// (Muhammad Syakir NF, 21 April 2023), butir 25-39 — rantai doa yang dibaca
+// SETELAH tahlil lengkap selesai. Dibaca lewat reproduksi Laduni.id + Scribd.
+// Latin = transliterasi penyusun (sumber tidak memberi Latin); terjemahan dari
+// sumber. Bagian 7-12 memakai kata ganti tunggal "hu/ha" untuk almarhum yang
+// didoakan (lihat fitur Ahli Kubur); bagian 12 punya bentuk laki-laki dan
+// perempuan.
+export const DOA_TAHLIL_LENGKAP: DoaTahlilPart[] = [
+  {
+    title: "Doa Tahlil (Pembuka Rantai Doa)",
+    arabic:
+      "الْحَمْدُ لِلهِ رَبِّ الْعَالَمِيْنَ حَمْدًا يُّوَافِى نِعَمَهُ وَيُكَافِىءُ مَزِيْدَهُ، يَا رَبَّنَا لَكَ الْحَمْدُ كَمَا يَنْبَغِيْ لِجَلَالِ وَجْهِكَ وَعَظِيْمِ سُلْطَانِكَ، سُبْحَانَكَ لَا نُحْصِى ثَنَاءً عَلَيْكَ أَنْتَ كَمَا أَثْنَيْتَ عَلَى نَفْسِكَ، فَلَكَ الحَمْدُ قَبْلَ الرِّضَى وَلَكَ الحَمْدُ بَعْدَ الرِّضَى وَلَكَ الحَمْدُ إِذَا رَضِيْتَ عَنَّا دَائِمًا أَبَدًا",
+    latin:
+      "Alhamdulillahi rabbil-'alamin, hamdan yuwafi ni'amahu wa yukafi'u mazidah, ya rabbana lakal-hamdu kama yanbaghi li jalali wajhika wa 'azhimi sulthanik, subhanaka la nuhshi tsana'an 'alaika anta kama atsnaita 'ala nafsik, fa lakal-hamdu qabla ridha wa lakal-hamdu ba'dar-ridha wa lakal-hamdu idza radhita 'anna da'iman abada.",
+    translation:
+      "Segala puji bagi Allah, Tuhan seru sekalian alam sebagai pujian orang yang bersyukur, pujian orang yang memperoleh nikmat sama memuji, pujian yang memadai nikmat-Nya, dan pujian yang memungkinkan tambahannya. Tuhan kami, hanya bagi-Mu segala puji sebagaimana pujian yang layak bagi kemuliaan dan keagungan kekuasaan-Mu. Maha suci Engkau, kami tidak (dapat) menghitung pujian atas diri-Mu sebagaimana Kaupuji diri sendiri. Hanya bagi-Mu pujian sebelum ridha. Hanya bagi-Mu pujian setelah ridha. Hanya bagi-Mu pujian ketika Kau meridhai kami selamanya.",
+  },
+  {
+    title: "Shalawat Zat Mukammalah",
+    arabic:
+      "اللَّهُمَّ صَلِّ علَى الذَّاتِ المُكَمَّلَةِ وَالرَّحْمَةِ المُنَزَّلَةِ سَيِّدِنَا مُحَمَّدٍ وَعَلَى اَلِهِ وَصَحْبِهِ وَسَلِّمْ\n\nوَصَلِّ اللَّهُمَّ عَلَيْهِ يَا ذَا البَهَاءِ وَالجَلَالِ بُكْرَةً وَأَصِيْلًا",
+    latin:
+      "Allahumma shalli 'aladz-dzatil-mukammalati war-rahmatil-munazzalati sayyidina Muhammadin wa 'ala alihi wa shahbihi wa sallim. Wa shalli Allahumma 'alaihi ya dzal-baha'i wal-jalali bukratan wa ashila.",
+    translation:
+      "Ya Allah, limpahkan shalawat dan salam untuk zat yang disempurnakan dan rahmat yang diturunkan, yaitu Nabi Muhammad SAW, keluarga, dan sahabatnya. Ya Allah, wahai zat yang indah dan agung, limpahkanlah shalawat kepada Nabi Muhammad SAW pada pagi dan sore hari.",
+  },
+  {
+    title: "Doa Kebaikan Lahir Batin",
+    arabic:
+      "اللَّهُمَّ كَمَا خَصَّصْتَنَا بِكِتَابِكَ الكَرِيْمِ وَهَدَيْتَنَا إِلَى صِرَاطكَ المُسْتَقِيْمِ، وأَصْلِحْ بِهِ مِنَّا جَمِيْعَ مَا فَسَدَ، وَطَهِّرْ بِهِ مِنَّا مَا ظَهَرَ وَمَا بَطَنَ",
+    latin:
+      "Allahumma kama khashshashtana bi kitabikal-karimi wa hadaitana ila shirathikal-mustaqim, wa ashlih bihi minna jami'a ma fasad, wa thahhir bihi minna ma zhahara wa ma bathan.",
+    translation:
+      "Ya Allah, sebagaimana Kaumuliakan kami dengan Kitab suci-Mu yang mulia dan Kau tunjuki kami ke jalan yang lurus, maka berikanlah kemaslahatan untuk kami sebagai pengganti mafsadat dan sucikan kami dari kotoran yang tampak dan tersembunyi.",
+  },
+  {
+    title: "Doa Keberkahan Al-Qur'an",
+    arabic:
+      "اللَّهُمَّ اشْرَحْ بِالقُرْآنِ صُدُوْرَنَا وَيَسِّرْ بِهِ أُمُوْرَنَا وَعَظِّمْ بِهِ أُجُوْرَنَا وَحَسِّنْ بِهِ أَخْلَاقَنَا وَوَسِّعْ بِهِ أَرْزَاقَنَا وَنَوِّرْ بِهِ قُبُوْرَنَا",
+    latin:
+      "Allahummasyrah bil-Qur'ani shudurana wa yassir bihi umurana wa 'azhzhim bihi ujurana wa hassin bihi akhlaqana wa wassi' bihi arzaqana wa nawwir bihi quburana.",
+    translation:
+      "Ya Allah, dengan Al-Qur'an lapangkanlah hati kami, mudahkan urusan kami, lipatgandakanlah pahala kami, perbaiki akhlak kami, luaskan rezeki kami, dan terangilah kubur kami.",
+  },
+  {
+    title: "Doa Wahbah untuk Para Sahabat Rasul dan Wali Allah",
+    arabic:
+      "اللَّهُمَّ اجْعَلْ ثَوَاَبَ مَا قَرَأْنَاهُ وَبَرَكَةَ مَا تَلَوْنَاهُ وَصَلَّيْنَاهُ عَلَى نَبِيِّكَ مُحَمَّدٍ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ وَمَا هَلَلْنَا هَدِيَّةً بَالِغَةً وَرَحْمَةً مِنْكَ نَازِلَةً نُقَدِّمُهَا وَنُهْدِيْهَا اِلَى حَضَرَاتِ النَّبِيِّ الأَكْرَمِ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، ثُمَّ اِلَى أَرْوَاحِ آبَائِهِ وَإِخْوَانِهِ مِنَ النَّبِيِّيْنَ وَالمُرْسَلِيْنَ وَإِلَى مَلَائِكَةِ اللهِ الْمُقَرَّبِيْنَ وَالكَرُّوْبِيِّيْنَ، وَاِلَى أَرْوَاحِ سَادَاتِنَا أَبِي بَكْرٍ وَعُمَرَ وَعُثْمَانَ وَعَلِيٍّ، وَإِلَى البَقِيَّةِ العَشْرَةِ المُبَشَّرَةِ بِالجَنَّةِ وَسَائِرِ الصَّحَابَةِ وَالقَرَابَةِ وَالتَّابِعِيْنَ وَإِلَى أَرْوَاحِ الحَسَنِ وَالحُسَيْنِ وَأُمِّهِمَا سَيِّدَتِنَا فَاطِمَةَ الزَّهْرَاءِ وَسَيِّدَتِنَا خَدِيْجَةَ الكُبْرَى وَسَيِّدِنَا حَمْزَةَ وَالعَبَّاسِ وَالشُّهَدَاءِ البَدْرِيِّيْنَ وَالأُحُدِيِّيْنَ وَإِلَى أَرْوَاحِ الخِضْرِ وَإِلْيَاسَ وَسَيِّدِنَا عَبْدِ اللهِ ابْنِ عَبَّاسٍ وَإِلَى أَرْوَاحِ الأَرْبَعَةِ الأَئِمَّةِ المُجْتَهِدِيْنَ وَمُقَلِّدِيْهِمْ فِي الدِّيْنِ وَإِلَى أَرْوَاحِ العُلَمَاءِ العَامِلِيْنَ وَالقُرَّاءِ وَأَئِمَّةِ الحَدِيْثِ وَالمُفَسِّرِيْنَ وَسَادَاتِنَا الصُّوْفِيَّةِ المُحَقِّقِيْنَ وَإِلَى رُوْحِ القُطْبِ الرَّبَّانِيِّ وَالعَارِفِ الصَّمَدَانِيِّ سَيِّدِيْ عَبْدِ القَادِرِ الجَيْلَانِيّ وَسَيِّدِيْ أَحْمَدَ البَدَوِيِّ وَسَيِّدِيْ أَحْمَدَ الرِّفَاعِيِّ وَسَيِّدِيْ إِبْرَاهِيْمَ الدَّسُوْقِيِّ وَسَيِّدِيْ أَبِي القَاسِمِ الجُنَيْدِ البَغْدَادِيِّ وَسَيِّدِيْ أَحْمَدَ ابْنِ عَلْوَانَ وَسَيِّدِيْ أَبِي طَالِبٍ المَكِّيِّ وَإِلَى أَرْوَاحِ كُلِّ وَلِيٍّ وَوَلِيَّةٍ لِلهِ مِنْ مَشَارِقِ الأَرْضِ وَمَغَارِبِهَا بَرِّهَا وَبَحْرِهَا أَيْنَمَا كَانُوْا وَكَانَ الكَائِنُ فِي عِلْمِكَ وَحَلَّتْ أَرْوَاحُهُمْ يَا رَبَّ العَالَمِيْنَ",
+    latin:
+      "Allahummaj'al tsawaba ma qara'nahu wa barakata ma talawnahu wa shallainahu 'ala nabiyyika Muhammadin shallallahu 'alaihi wa sallama wa ma hallalna hadiyyatan balighatan wa rahmatan minka nazilatan nuqaddimuha wa nuhdiha ila hadharatin-nabiyyil-akrami shallallahu 'alaihi wa sallama, tsumma ila arwahi aba'ihi wa ikhwanihi minan-nabiyyina wal-mursalina wa ila mala'ikatillahil-muqarrabina wal-karubiyyina, wa ila arwahi sadatina Abi Bakrin wa 'Umara wa 'Utsmana wa 'Aliyyin, wa ilal-baqiyyatil-'asyaratil-mubasysyarati bil-jannati wa sa'irish-shahabati wal-qarabati wat-tabi'ina wa ila arwahil-Hasani wal-Husaini wa ummihima sayyidatina Fathimataz-Zahra'i wa sayyidatina Khadijatal-Kubra wa sayyidina Hamzata wal-'Abbasi wasy-syuhada'il-Badriyyina wal-Uhudiyyina wa ila arwahil-Khidhri wa Ilyasa wa sayyidina 'Abdillahi ibni 'Abbasin wa ila arwahil-arba'atil-a'immatil-mujtahidina wa muqallidihim fid-din wa ila arwahil-'ulama'il-'amilina wal-qurra'i wa a'immatil-haditsi wal-mufassirina wa sadatinash-shufiyyatil-muhaqqiqina wa ila ruhil-quthbir-rabbaniyyi wal-'arifish-shamadaniyyi sayyidi 'Abdil-Qadiril-Jilani wa sayyidi Ahmad al-Badawi wa sayyidi Ahmad ar-Rifa'i wa sayyidi Ibrahim ad-Dasuqi wa sayyidi Abil-Qasimil-Junaidil-Baghdadi wa sayyidi Ahmad ibni 'Alwana wa sayyidi Abi Thalibil-Makki wa ila arwahi kulli waliyyin wa waliyyatin lillahi min masyariqil-ardhi wa magharibiha barriha wa bahriha ainama kanu wa kanal-ka'inu fi 'ilmika wa hallat arwahuhum ya rabbal-'alamin.",
+    translation:
+      "Ya Allah, jadikanlah pahala dan keberkahan bacaan kami, shalawat kami, dan tahlil kami sebagai hadiah yang sampai dan rahmat-Mu yang turun, yang kami persembahkan dan hadiahkan untuk Nabi Muhammad SAW termulia, arwah bapak moyangnya, saudaranya dari kalangan para nabi dan rasul, malaikat muqarrabin dan karubiyyin, pemimpin kami Abu Bakar RA, Umar RA, Ustman RA, Ali RA, sepuluh sahabat yang dijanjikan masuk surga, seluruh sahabat, kerabat, tabi'in, arwah Hasan, Husein, Ibu keduanya yaitu Sayyidah Fathimah Az-Zahra, Sayyidah Khadijah Al-Kubra, Sayyidina Hamzah, Abbas RA, syuhada Badar dan Uhud, arwah Khidhir, Ilyas, Sayyidina Abdullah bin Abbas RA, arwah empat imam mujtahid dan pengikut mereka perihal agama, arwah ulama, ahli qira'ah, imam hadits, mufasir, pemuka sufi ahli hakikat, roh quthub rabbani dan arif as-shamadani Syekh Abdul Qadir Al-Jailani, Sayyid Ahmad Badawi, Sayyid Ahmad Ar-Rifa'i, Sayyid Ibrahim Ad-Dasuqi, Sayyid Abul Qasim Al-Junaid Al-Baghdadi, Sayyid Ahmad bin Alwan, Sayyid Abu Thalib Al-Makki, seluruh wali Allah baik laki-laki dan perempuan dari Timur ke Barat baik di daratan maupun di lautan; di mana saja mereka dan roh mereka berada. Sementara semua yang ada berada dalam pengetahuan-Mu, wahai Tuhan sekalian alam.",
+  },
+  {
+    title: "Doa untuk Arwah Penghuni Makam Mualla, Syubaikah, Baqi', dan Mereka yang Tidak Pernah Diziarahi",
+    arabic:
+      "وَإِلَى أَرْوَاحِ سَادَاتِنَا أَهْلِ المُعَلَّا وَالشُّبَيْكَةِ وَالبَقِيْعِ وَأَمْوَاتِ المُسْلِمِيْنَ كَافَّةً عَامَّةً وَفِي صَحَائِفِ مَنْ لَا زَائِرَ لَهُ وَلَا ذَاكِرَ لَهُ عُمَّ الجَمِيْعَ بِرَحْمَتِكَ يَا أَرْحَمَ الرَّاحِمِيْنَ",
+    latin:
+      "Wa ila arwahi sadatina ahlil-Mu'alla wasy-Syubaikati wal-Baqi'i wa amwatil-muslimina kaffatan 'ammatan wa fi shaha'ifi man la za'ira lahu wa la dzakira lahu, 'ummal-jami'a bi rahmatika ya arhamar-rahimin.",
+    translation:
+      "Dan kepada arwah pemimpin kami, yaitu ahli kubur Mualla, Syubaikah, Baqi', semua arwah umat Islam, dan pada lembaran ahli kubur yang tidak diziarahi dan tidak diingat, ratakanlah semuanya dengan rahmat-Mu, wahai zat yang maha penyayang.",
+  },
+  {
+    title: "Doa Permohonan Rahmat Berkah Al-Qur'an",
+    arabic:
+      "اللَّهُمَّ ارْحَمْهُ بِالقُرْآنِ العَظِيْمِ رَحْمَةً وَاسِعَةً، وَاغْفِرْ لَهُ مَغْفِرَةً جَامِعَةً يَا مَالِكَ الدُّنْيَا وَالآخِرَةِ يَا رَبَّ العَالَمِيْنَ",
+    latin:
+      "Allahummarhamhu bil-Qur'anil-'azhimi rahmatan wasi'ah, waghfir lahu maghfiratan jami'ah, ya malikad-dunya wal-akhirati ya rabbal-'alamin.",
+    translation:
+      "Ya Allah, turunkanlah rahmat yang luas kepadanya (arwah ahli kubur) dengan berkat Al-Qur'an yang agung, ampunilah ia dengan ampunan yang luas, wahai Penguasa dunia dan akhirat, Tuhan sekalian alam.",
+  },
+  {
+    title: "Doa Ketenteraman untuk Ahli Kubur",
+    arabic:
+      "اللَّهُمَّ أَنْزِلْ فِيْ قَبْرِهِ الرَّحْمَةَ وَالضِّيَاءَ وَالنُّوْرَ، وَالبَهْجَةَ وَالرَوْحَ وَالرَيْحَانَ وَالسُّرُوْرَ، مِنْ يَوْمِنَا هَذَا إِلَى يَوْمِ البَعْثِ وَالنُّشُوْرِ، إِنَّكَ مَلِكٌ رَبٌّ غَفُوْرٌ",
+    latin:
+      "Allahumma anzil fi qabrihir-rahmata wadh-dhiya'a wan-nura, wal-bahjata war-rauha war-raihana was-surura, min yaumina hadza ila yaumil-ba'tsi wan-nusyur, innaka malikun rabbun ghafur.",
+    translation:
+      "Ya Allah, turunkanlah di kuburnya (almarhum fulan) rahmat, sinar, cahaya, kegembiraan, kesenangan, keharuman, dan kebahagiaan sejak hari ini hingga hari kebangunan dan kebangkitan. Sungguh, Kau penguasa, tuhan yang maha pengampun.",
+  },
+  {
+    title: "Doa Meminta Syafa'at Al-Qur'an",
+    arabic:
+      "اللَّهُمَّ اجْعَلِ القُرْآنَ العَظِيْمَ فِي قَبْرِهِ مُؤْنِسًا، وَفِي القِيَامَةِ شَافِعًا، وَفِي الحَشْرِ ضِيَاءً وَظِلًّا وَدَلِيْلًا، وَفِي المِيْزَانِ رَاجِحًا، وَعَلَى الصِّرَاطِ نُوْرًا وَقَائِدًا، وَعَنِ النَّارِ سِتْرًا وَحِجَابًا، وَفِي الجَنَّةِ رَفِيْقًا",
+    latin:
+      "Allahummaj'alil-Qur'anil-'azhima fi qabrihi mu'nisan, wa fil-qiyamati syafi'an, wa fil-hasyri dhiya'an wa zhillan wa dalila, wa fil-mizani rajihan, wa 'alash-shirathi nuran wa qa'idan, wa 'anin-nari sitran wa hijaban, wa fil-jannati rafiqa.",
+    translation:
+      "Ya Allah, jadikanlah Al-Qur'an di kuburnya sebagai teman, di Hari Kiamat sebagai pemberi syafaat, di tempat berkumpul (mahsyar) kelak sebagai sinar, naungan, dan petunjuk, di mizan sebagai pemberat timbangan amal baik, di sirath sebagai cahaya dan penuntun, dari api neraka sebagai tabir dan hijab, dan di surga sebagai kawan.",
+  },
+  {
+    title: "Doa Pengantar untuk Penghuni Baru Kubur",
+    arabic:
+      "اللَّهُمَّ عَبْدُكَ وَابْنَ عَبْدَيْكَ خَرَجَ مِنْ رَّوْحِ الدُّنْيَا وَسَعَتِهَا وَمَحْبُوْبِهِ وَاَحِبَّائِهِ فِيْهَا اِلَى ظـُـلْمَةِ اْلقَبْرِ وَمَا هُوَ لَا قِيْهِ كـَانَ يَشْهَـدُ اَنْ لَا اِلَهَ اِلَّا اَنْتَ وَاَنَّ مُحَمَّدًا عَبْدُكَ وَرَسُوْلـُـكَ وَاَنْتَ اَعْلَمُ بِهِ",
+    latin:
+      "Allahumma 'abduka wabnu 'abdaika kharaja min rauhid-dunya wa sa'atiha wa mahbubihi wa ahibba'ihi fiha ila zhulmatil-qabri wa ma huwa laqihi, kana yasyhadu an la ilaha illa anta wa anna Muhammadan 'abduka wa rasuluka wa anta a'lamu bihi.",
+    translation:
+      "Ya Allah, ini hamba-Mu dan anak dari kedua hamba-Mu. Ia keluar dari kebahagiaan dan keluasan dunia, orang yang dicintai, dan para kekasihnya di dunia menuju kegelapan kubur dan apa yang akan ia jumpai di dalamnya. Ia dulu pernah bersaksi bahwa tiada tuhan selain Engkau dan Nabi Muhammad SAW adalah hamba dan utusan-Mu. Kau pun lebih tahu akan hal ini.",
+  },
+  {
+    title: "Doa Kelapangan Kubur",
+    arabic:
+      "اللَّهُمَّ اِنَّهُ نَزَلَ بِكَ وَاَنْتَ خَيْرُ مَنْزُوْلٍ بِهِ وَاَصْبَحَ فـَـقِـيْرًا اِلـَى رَحْمَتِكَ، وَاَنْتَ غَنِيٌّ عَنْ عَذَابِهِ وَقـَـدْ جِئْنَاكَ رَاغِبِيْنَ اِلـَـيْكَ شُفـَـعَاءَ لـَـهُ، اللـّٰهُمَّ اِنْ كَانَ مُحْسِنًا فَزِدْ فِيْ اِحْسَانِهِ وَاِنْ كـَانَ مُسِيْئًا فَتَجَاوَزْ عَنْهُ وَلـَـقـِّـهِ بِرَحْمَتِكَ رِضَاكَ وَقِهِ فِتْنَةَ اْلقـَـبْرِ وَعَــَذابَهُ وَافْسَحْ لـَـهُ فِيْ قـَــبْرِهِ وَجَافِ اْلاَرْضَ عَنْ جَنْبَيْهِ وَلـَــقـِّـهِ بِرَحْمَتِكَ اْلاَمْنَ مِنْ عَذَابِكَ حَتَّى تَبْعَثَــهُ آمِنًا اِلـَى جَنَّتِكَ بِرَحْمَتِكَ يَااَرْحَمَ الرَّاحِمِيْنَ",
+    latin:
+      "Allahumma innahu nazala bika wa anta khairu manzulim bihi wa ashbaha faqiran ila rahmatik, wa anta ghaniyyun 'an 'adzabihi wa qad ji'naka raghibina ilaika syufa'a'a lahu. Allahumma in kana muhsinan fa zid fi ihsanihi wa in kana musi'an fa tajawaz 'anhu wa laqqihi bi rahmatika ridhaka wa qihi fitnatal-qabri wa 'adzabahu waf-sah lahu fi qabrihi wa jafil-ardha 'an janbaihi wa laqqihi bi rahmatikal-amna min 'adzabika hatta tab'atsahu aminan ila jannatika bi rahmatika ya arhamar-rahimin.",
+    translation:
+      "Ya Allah, dia kembali kepada-Mu. Engkau adalah sebaik-baik tempat kembali. Ia membutuhkan rahmat-Mu. Sementara Engkau tidak perlu menyiksanya. Kami mendatangi-Mu seraya mengharap kepada-Mu agar dapat memberikan syafa'at baginya. Ya Allah, jika ia orang baik, maka tambahkanlah kebaikannya. Jika ia orang jahat, maka maafkanlah keburukannya. Pertemukan ia dan ridha-Mu berkat rahmat-Mu. Peliharalah ia dari fitnah dan azab kubur. Lapangkanlah kuburnya. Jauhkanlah dinding bumi dari kedua sisi badannya. Pertemukanlah ia dan keamanan berkat rahmat-Mu dari azab-Mu hingga Engkau membangkitkannya dalam keadaan aman menuju surga-Mu berkat rahmat-Mu, wahai Zat Yang Maha Pengasih.",
+  },
+  {
+    title: "Doa untuk Ahli Kubur",
+    arabic:
+      "اللهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ وَعَافِهِ وَاعْفُ عَنْهُ",
+    arabicFemale:
+      "اللهُمَّ اغْفِرْ لَها وَارْحَمْها وَعَافِها وَاعْفُ عَنْها يَا رَبَّ العَالَمِيْنَ",
+    latin: "Allahummaghfir lahu warhamhu wa 'afihi wa'fu 'anhu.",
+    latinFemale:
+      "Allahummaghfir laha warhamha wa 'afiha wa'fu 'anha ya rabbal-'alamin.",
+    translation:
+      "Ya Allah, ampunilah dirinya, kasihanilah dirinya, afiatkan dirinya, dan maafkanlah dirinya.",
+    translationFemale:
+      "Ya Allah, ampunilah dirinya, kasihanilah dirinya, afiatkan dirinya, dan maafkanlah dirinya, wahai Tuhan sekalian alam.",
+  },
+  {
+    title: "Doa Khusus untuk Ahli Kubur yang Diziarahi",
+    arabic:
+      "وَاجْعَلِ اللهُمَّ ثَوَابًا مِثْلَ ثَوَابِ ذَالِكَ فِي صَحَائِفِنَا وَفِي صَحَائِفِ وَالِدِيْنَا وَمَشَائِخِنَا وَالسَّادَاتِ الحَاضِرِيْنَ وَوَالِدِيْهِمْ وَمَشَائِخِهِمْ خَاصَّةً وَإِلَى أَمْوَاتِ المُسْلِمِيْنَ عَامَّةً",
+    latin:
+      "Waj'alillahumma tsawaban mitsla tsawabi dzalika fi shaha'ifina wa fi shaha'ifi walidina wa masyayikhina was-sadatil-hadhirina wa walidihim wa masyayikhihim khasshatan wa ila amwatil-muslimina 'ammah.",
+    translation:
+      "Ya Allah, jadikanlah pahala ini sebagaimana pahala demikian yang tercatat pada lembaran kami, lembaran orang tua kami, guru kami, para pemuka yang hadir, orang tua mereka, dan guru mereka khususnya, dan arwah umat Islam secara umum.",
+  },
+  {
+    title: "Doa agar Ingat dan Paham Al-Qur'an",
+    arabic:
+      "اللَّهُمَّ ذَكِّرْنَا مِنْهُ مَا نَسِيْنَا وَعَلِّمْنَاهُ مَا جَهِلْنَا وَارْزُقْنَا تِلَاوَتَهُ آنَاءَ اللَّيْلِ وَأَطْرَافَ النَّهَارِ، وَاجْعَلْهُ حُجَّةً لَّنَا وَلَا تَجْعَلْهُ حُجَّةً عَلَيْنَا",
+    latin:
+      "Allahumma dzakkirna minhu ma nasina wa 'allimnahu ma jahilna warzuqna tilawatahu ana'al-laili wa athrafan-nahar, waj'alhu hujjatan lana wa la taj'alhu hujjatan 'alaina.",
+    translation:
+      "Ya Allah, ingatkan kami ayat-ayat Al-Qur'an yang kami terlupa. Beritahukan kami sesuatu yang kami tidak ketahui. Anugerahkan kami kesempatan untuk membacanya sepanjang malam dan di tepi-tepi siang. Jadikanlah Al-Qur'an sebagai pembela kami. Jangan jadikan Al-Qur'an sebagai penghujat kami kelak.",
+  },
+  {
+    title: "Doa Kemurahan dan Keridhaan Allah",
+    arabic:
+      "اللهُمَّ بِفَضْلِكَ عُمَّنَا، وَبِلُطْفِكَ حُفَّنَا، وَعَلَى الإِسْلَامِ وَالإِيْمَانِ جَمْعًا تَوَفَّنَا وَأَنْتَ رَاضٍ عَنَّا، وَاخْتِمْ بِالصَّالِحَاتِ أَعْمَالَنَا. رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ، بِرَحْمَتِكَ يَا أَرْحَمَ الرَّاحِمِيْنَ، وَالحَمْدُ لِلهِ رَبِّ العَالَمِيْنَ",
+    latin:
+      "Allahumma bi fadhlika 'ummana, wa bi luthfika huffana, wa 'alal-islami wal-imani jam'an tawaffana wa anta radhin 'anna, wakhtim bish-shalihati a'malana. Rabbana atina fid-dunya hasanatan wa fil-akhirati hasanatan wa qina 'adzaban-nar, bi rahmatika ya arhamar-rahimin, wal-hamdu lillahi rabbil-'alamin.",
+    translation:
+      "Ya Allah, ratakanlah keutamaan-Mu. Selimuti kami dengan kelembutan-Mu. Atas Islam dan iman sekaligus, matikanlah kami sementara Kaumeridhai kami. Akhiri amal kami dengan kesalehan. Tuhan kami, berikanlah kami kebaikan di dunia, dan kebaikan di akhirat. Lindungilah kami dari siksa neraka, dengan rahmat-Mu wahai Tuhan maha penyayang. Segala puji bagi Allah, Tuhan sekalian alam.",
   },
 ];
 

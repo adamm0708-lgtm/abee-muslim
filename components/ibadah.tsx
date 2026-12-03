@@ -1,10 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, Fragment, type ReactNode } from "react";
 import { Card, Icon, Note, PageHeader, ProgressBar, toArabicIndic } from "@/components/ui";
 import { ReaderToolbar } from "@/components/reading";
 import { CSS_FULLSCREEN_CLASS, normalizeArabicText, useFullscreen, useReaderFontSize } from "@/lib/reading";
 import { useProgress } from "@/lib/store";
+import {
+  decodeAhliKuburTransfer,
+  encodeAhliKuburTransfer,
+  useAhliKubur,
+  type AhliKuburGender,
+} from "@/lib/ahli-kubur";
 import {
   HIJRI_MONTHS_SHORT_ID,
   JADWAL_ORDER,
@@ -30,6 +36,7 @@ import {
   DOA_SETELAH_SHALAT,
   DOA_SETELAH_SURAT,
   DOA_TAHLIL,
+  DOA_TAHLIL_LENGKAP,
   DUAS,
   DUA_CATEGORIES,
   DZIKIR,
@@ -39,6 +46,7 @@ import {
   QARIS,
   SHALAT_STEPS,
   TAHLIL_STEPS,
+  TAHLIL_LENGKAP,
   TAHLIL_TEXT,
   WIRID_SESUDAH_SHALAT,
   WUDHU_STEPS,
@@ -1174,13 +1182,30 @@ export function DzikirPetangPage() {
 // ---------- Tahlil & Doa ----------
 export function TahlilPage() {
   const { progress, setTasbih } = useProgress();
-  const count = progress.tasbihCounts["tahlil"] ?? 0;
-  const target = 100;
+  const [version, setVersion] = useState<"ringkas" | "lengkap">("ringkas");
+  const counterKey = version === "lengkap" ? "tahlil-lengkap" : "tahlil";
+  const count = progress.tasbihCounts[counterKey] ?? 0;
+  const target = version === "lengkap" ? 160 : 100;
   const { size, setSize, arabicClass, bodyClass } = useReaderFontSize();
   return (
     <div>
       <PageHeader title="Tahlil & Doa" subtitle="Bacaan tahlil" backHref="/ibadah" />
       <ReaderToolbar size={size} onSizeChange={setSize} showFullscreen={false} />
+      <div className="mb-3 flex gap-2">
+        {(["ringkas", "lengkap"] as const).map((v) => (
+          <button
+            key={v}
+            onClick={() => setVersion(v)}
+            className={`flex-1 rounded-2xl py-3 text-sm font-bold ${
+              version === v
+                ? "bg-[#0A0A0A] text-white dark:bg-[#D4AF37] dark:text-[#0A0A0A]"
+                : "bg-white text-neutral-600 ring-1 ring-black/10 dark:bg-[#171717] dark:text-neutral-300 dark:ring-white/10"
+            }`}
+          >
+            {v === "ringkas" ? "Ringkas (100x)" : "Lengkap (160x)"}
+          </button>
+        ))}
+      </div>
       <Card>
         <p className={`arabic text-right leading-loose text-neutral-900 dark:text-neutral-100 ${arabicClass}`}>{normalizeArabicText(TAHLIL_TEXT.arabic)}</p>
         <p className={`mt-2 italic text-neutral-600 dark:text-neutral-400 ${bodyClass}`}>{TAHLIL_TEXT.latin}</p>
@@ -1188,17 +1213,226 @@ export function TahlilPage() {
         <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">{TAHLIL_TEXT.note}</p>
         <div className="mt-4 flex items-center gap-2">
           <button
-            onClick={() => count < target && setTasbih("tahlil", count + 1)}
+            onClick={() => count < target && setTasbih(counterKey, count + 1)}
             className="flex-1 rounded-2xl bg-[#0A0A0A] py-3 text-sm font-bold text-white active:scale-95 dark:bg-[#D4AF37] dark:text-[#0A0A0A]"
           >
             Hitung ({count}/{target})
           </button>
-          <button onClick={() => setTasbih("tahlil", 0)} className="rounded-2xl bg-[#F5F5F4] px-4 py-3 text-sm font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+          <button onClick={() => setTasbih(counterKey, 0)} className="rounded-2xl bg-[#F5F5F4] px-4 py-3 text-sm font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
             Ulang
           </button>
         </div>
         <div className="mt-2">
           <ProgressBar value={count} max={target} />
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+// ---------- Ahli Kubur ----------
+// Nama almarhum yang didoakan pengguna (Adam 2026-12-03, contoh Mung Media).
+// Data HANYA di localStorage perangkat (Offline • Privat), tidak ke server.
+// Nama tampil di halaman bacaan Tahlil: tawassul ringkas + penutup doa
+// singkat; jenis kelamin dipakai untuk kata ganti "hu/ha" doa lengkap.
+export function AhliKuburPage() {
+  const { list, addAhliKubur, removeAhliKubur, replaceAhliKubur } = useAhliKubur();
+  const [name, setName] = useState("");
+  const [gender, setGender] = useState<AhliKuburGender>("male");
+  const [transferCode, setTransferCode] = useState("");
+  const [importCode, setImportCode] = useState("");
+  const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const save = () => {
+    if (!name.trim()) return;
+    addAhliKubur(name, gender);
+    setName("");
+  };
+
+  const makeCode = () => {
+    if (list.length === 0) return;
+    setTransferCode(encodeAhliKuburTransfer(list));
+    setCopied(false);
+  };
+
+  const copyCode = async () => {
+    if (!transferCode) return;
+    try {
+      await navigator.clipboard.writeText(transferCode);
+      setCopied(true);
+    } catch {
+      // clipboard tidak tersedia — pengguna bisa menyalin manual dari kolom
+      setCopied(false);
+    }
+  };
+
+  const doImport = () => {
+    const decoded = decodeAhliKuburTransfer(importCode);
+    if (!decoded) {
+      setImportMsg({
+        ok: false,
+        text: 'Kode tidak valid. Periksa kembali kode yang ditempel — kode diawali "ABEE-ARWAH1:".',
+      });
+      return;
+    }
+    replaceAhliKubur(decoded);
+    setImportCode("");
+    setImportMsg({
+      ok: true,
+      text: `${decoded.length} nama berhasil diimpor. Daftar lama diganti dengan daftar dari HP lama.`,
+    });
+  };
+
+  return (
+    <div>
+      <PageHeader title="Ahli Kubur" subtitle="Nama almarhum yang didoakan" backHref="/ibadah" />
+      <div className="mb-3">
+        <Note>
+          Data hanya tersimpan di HP Anda (Offline • Privat) dan otomatis tampil di halaman
+          bacaan Tahlil — di tawassul ringkas dan di penutup doa singkat. Jenis kelamin dipakai
+          untuk kata ganti &quot;hu/ha&quot; pada doa lengkap.
+        </Note>
+      </div>
+
+      <Card>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-extrabold text-neutral-900 dark:text-neutral-100">
+            Daftar Ahli Kubur Saya
+          </p>
+          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+            Offline • Privat
+          </span>
+        </div>
+        {list.length === 0 ? (
+          <p className="mt-3 rounded-2xl bg-[#F5F5F4] p-4 text-sm italic leading-relaxed text-neutral-500 dark:bg-white/5 dark:text-neutral-400">
+            (Belum ada data arwah tersimpan. Silakan masukkan nama arwah pada form di bawah)
+          </p>
+        ) : (
+          <div className="mt-3 flex flex-col gap-2">
+            {list.map((b) => (
+              <div
+                key={b.id}
+                className="flex items-center gap-2 rounded-2xl bg-[#F5F5F4] px-3 py-2 dark:bg-white/5"
+              >
+                <span className="flex-1 text-sm font-bold text-neutral-900 dark:text-neutral-100">
+                  {b.name}
+                </span>
+                <span className="text-xs text-neutral-500 dark:text-neutral-400">
+                  {b.gender === "female" ? "Perempuan" : "Laki-laki"}
+                </span>
+                <button
+                  onClick={() => removeAhliKubur(b.id)}
+                  aria-label={`Hapus ${b.name}`}
+                  className="rounded-full px-2 py-1 text-sm font-bold text-red-600 dark:text-red-400"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card className="mt-3">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") save();
+          }}
+          placeholder="Masukkan nama arwah (cth: Alm. H. Ahmad)"
+          className="w-full rounded-2xl bg-[#F5F5F4] px-4 py-3 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 dark:bg-white/10 dark:text-neutral-100"
+        />
+        <div className="mt-2 flex gap-2">
+          {(["male", "female"] as const).map((g) => (
+            <button
+              key={g}
+              onClick={() => setGender(g)}
+              className={`flex-1 rounded-2xl py-2.5 text-sm font-bold ${
+                gender === g
+                  ? "bg-[#0A0A0A] text-white dark:bg-[#D4AF37] dark:text-[#0A0A0A]"
+                  : "bg-white text-neutral-600 ring-1 ring-black/10 dark:bg-[#171717] dark:text-neutral-300 dark:ring-white/10"
+              }`}
+            >
+              {g === "male" ? "Laki-laki" : "Perempuan"}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={save}
+          disabled={!name.trim()}
+          className="mt-3 w-full rounded-2xl bg-[#0A0A0A] py-3 text-sm font-bold text-white active:scale-95 disabled:opacity-40 dark:bg-[#D4AF37] dark:text-[#0A0A0A]"
+        >
+          + Simpan Nama Arwah
+        </button>
+        <p className="mt-2 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+          Data hanya tersimpan di HP Anda dan otomatis tampil di halaman bacaan Tahlil.
+        </p>
+      </Card>
+
+      <Card className="mt-3">
+        <p className="text-sm font-extrabold text-neutral-900 dark:text-neutral-100">
+          Pindah / Cadangkan Data Arwah
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+          Buat kode pindahan lalu salin dan kirim ke HP baru Anda (misalnya lewat WhatsApp ke
+          nomor sendiri).
+        </p>
+        <div className="mt-3 flex gap-2">
+          <button
+            onClick={makeCode}
+            disabled={list.length === 0}
+            className="flex-1 rounded-2xl bg-[#0A0A0A] py-3 text-sm font-bold text-white active:scale-95 disabled:opacity-40 dark:bg-[#D4AF37] dark:text-[#0A0A0A]"
+          >
+            Buat Kode
+          </button>
+          <button
+            onClick={copyCode}
+            disabled={!transferCode}
+            className="flex-1 rounded-2xl bg-white py-3 text-sm font-bold text-[#0B3D39] ring-1 ring-black/10 disabled:opacity-40 dark:bg-white/5 dark:text-[#D4AF37] dark:ring-white/15"
+          >
+            {copied ? "Disalin ✓" : "Salin Kode"}
+          </button>
+        </div>
+        {transferCode && (
+          <textarea
+            readOnly
+            value={transferCode}
+            rows={3}
+            aria-label="Kode pindahan"
+            className="mt-3 w-full rounded-2xl bg-[#F5F5F4] p-3 text-xs leading-relaxed text-neutral-700 outline-none dark:bg-white/10 dark:text-neutral-300"
+          />
+        )}
+        <div className="mt-4 border-t border-black/5 pt-3 dark:border-white/10">
+          <p className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+            Impor dari HP lama
+          </p>
+          <textarea
+            value={importCode}
+            onChange={(e) => setImportCode(e.target.value)}
+            placeholder="Tempel kode dari HP lama (ABEE-ARWAH1:…)"
+            rows={3}
+            className="mt-2 w-full rounded-2xl bg-[#F5F5F4] p-3 text-xs leading-relaxed text-neutral-900 outline-none placeholder:text-neutral-400 dark:bg-white/10 dark:text-neutral-100"
+          />
+          <button
+            onClick={doImport}
+            disabled={!importCode.trim()}
+            className="mt-2 w-full rounded-2xl bg-[#0A0A0A] py-3 text-sm font-bold text-white active:scale-95 disabled:opacity-40 dark:bg-[#D4AF37] dark:text-[#0A0A0A]"
+          >
+            Impor
+          </button>
+          {importMsg && (
+            <p
+              className={`mt-2 text-xs leading-relaxed ${
+                importMsg.ok
+                  ? "text-emerald-700 dark:text-emerald-300"
+                  : "text-red-600 dark:text-red-400"
+              }`}
+            >
+              {importMsg.text}
+            </p>
+          )}
         </div>
       </Card>
     </div>
@@ -1962,19 +2196,38 @@ function TahlilSteps({
 }) {
   const { progress, setTasbih } = useProgress();
   const [open, setOpen] = useState<number | null>(1);
-  const count = progress.tasbihCounts["tahlil"] ?? 0;
-  const target = 100;
+  const [version, setVersion] = useState<"ringkas" | "lengkap">("ringkas");
+  const { list: ahliKubur } = useAhliKubur();
+  const steps = version === "lengkap" ? TAHLIL_LENGKAP : TAHLIL_STEPS;
+  const counterKey = version === "lengkap" ? "tahlil-lengkap" : "tahlil";
+  const count = progress.tasbihCounts[counterKey] ?? 0;
+  const target = version === "lengkap" ? 160 : 100;
   return (
     <div>
+      <div className="mb-3 flex gap-2">
+        {(["ringkas", "lengkap"] as const).map((v) => (
+          <button
+            key={v}
+            onClick={() => setVersion(v)}
+            className={`flex-1 rounded-2xl py-3 text-sm font-bold ${
+              version === v
+                ? "bg-[#0A0A0A] text-white dark:bg-[#D4AF37] dark:text-[#0A0A0A]"
+                : "bg-white text-neutral-600 ring-1 ring-black/10 dark:bg-[#171717] dark:text-neutral-300 dark:ring-white/10"
+            }`}
+          >
+            {v === "ringkas" ? "Ringkas" : "Lengkap"}
+          </button>
+        ))}
+      </div>
       <div className="mb-3">
         <Note>
-          Susunan bacaan tahlil singkat menurut NU Online — &quot;Surat Yasin, Susunan Tahlil
-          Singkat, dan Doa Arwah&quot; (LBM PBNU, 11 Juni 2019). Ketuk tiap langkah untuk
-          membaca teksnya.
+          {version === "ringkas"
+            ? "Susunan bacaan tahlil singkat menurut NU Online — \"Surat Yasin, Susunan Tahlil Singkat, dan Doa Arwah\" (LBM PBNU, 11 Juni 2019). Ketuk tiap langkah untuk membaca teksnya."
+            : "Susunan bacaan tahlil lengkap menurut NU Online — \"Susunan Bacaan Tahlil, Doa Arwah Lengkap, dan Terjemahannya\" (Muhammad Syakir NF, 21 April 2023), mengutip Kitab Majmu' Syarif. Al-Falaq dan An-Nas dibaca 1x, tahlil dibaca 160x. Ketuk tiap langkah untuk membaca teksnya."}
         </Note>
       </div>
       <div className="flex flex-col gap-2">
-        {TAHLIL_STEPS.map((s) => (
+        {steps.map((s) => (
           <Card key={s.no}>
             <button
               className="flex w-full items-center gap-3 text-left"
@@ -2004,6 +2257,19 @@ function TahlilSteps({
                 <p className={`mt-2 leading-relaxed text-neutral-700 dark:text-neutral-300 ${bodyClass}`}>
                   {s.translation}
                 </p>
+                {version === "ringkas" && s.no === 1 && ahliKubur.length > 0 && (
+                  <div className="mt-3 rounded-2xl bg-[#0B3D39]/5 p-3 dark:bg-[#D4AF37]/10">
+                    <p className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+                      Nama yang didoakan: {ahliKubur.map((b) => b.name).join(", ")}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+                      Nama-nama ini disebut pada &quot;hadhrati ruhi …&quot; di tawassul di atas.{" "}
+                      <Link href="/ibadah/ahli-kubur" className="font-bold text-[#0B3D39] underline dark:text-[#D4AF37]">
+                        Ubah nama →
+                      </Link>
+                    </p>
+                  </div>
+                )}
               </div>
             )}
           </Card>
@@ -2012,7 +2278,7 @@ function TahlilSteps({
 
       <Card className="mt-3">
         <p className="text-sm font-extrabold text-neutral-900 dark:text-neutral-100">
-          Hitung tahlil — {TAHLIL_TEXT.title} 100x
+          Hitung tahlil — {TAHLIL_TEXT.title} {target}x
         </p>
         <p className={`arabic mt-2 text-right leading-loose text-neutral-900 dark:text-neutral-100 ${arabicClass}`}>
           {normalizeArabicText(TAHLIL_TEXT.arabic)}
@@ -2023,13 +2289,13 @@ function TahlilSteps({
         </p>
         <div className="mt-4 flex items-center gap-2">
           <button
-            onClick={() => count < target && setTasbih("tahlil", count + 1)}
+            onClick={() => count < target && setTasbih(counterKey, count + 1)}
             className="flex-1 rounded-2xl bg-[#0A0A0A] py-3 text-sm font-bold text-white active:scale-95 dark:bg-[#D4AF37] dark:text-[#0A0A0A]"
           >
             Hitung ({count}/{target})
           </button>
           <button
-            onClick={() => setTasbih("tahlil", 0)}
+            onClick={() => setTasbih(counterKey, 0)}
             className="rounded-2xl bg-[#F5F5F4] px-4 py-3 text-sm font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300"
           >
             Ulang
@@ -2053,30 +2319,90 @@ function DoaTahlil({
   arabicClass: string;
   bodyClass: string;
 }) {
+  const [version, setVersion] = useState<"singkat" | "lengkap">("singkat");
+  const { list: ahliKubur } = useAhliKubur();
+  const parts = version === "lengkap" ? DOA_TAHLIL_LENGKAP : DOA_TAHLIL;
+  const namesLine = ahliKubur.map((b) => b.name).join(", ");
+  // Bentuk "ha" (perempuan) dipakai di bagian 12 doa lengkap hanya bila
+  // SEMUA nama yang tersimpan perempuan; campuran/tidak ada nama = "hu".
+  const allFemale = ahliKubur.length > 0 && ahliKubur.every((b) => b.gender === "female");
   return (
     <div>
+      <div className="mb-3 flex gap-2">
+        {(["singkat", "lengkap"] as const).map((v) => (
+          <button
+            key={v}
+            onClick={() => setVersion(v)}
+            className={`flex-1 rounded-2xl py-3 text-sm font-bold ${
+              version === v
+                ? "bg-[#0A0A0A] text-white dark:bg-[#D4AF37] dark:text-[#0A0A0A]"
+                : "bg-white text-neutral-600 ring-1 ring-black/10 dark:bg-[#171717] dark:text-neutral-300 dark:ring-white/10"
+            }`}
+          >
+            {v === "singkat" ? "Singkat" : "Lengkap"}
+          </button>
+        ))}
+      </div>
       <div className="mb-3">
         <Note>
-          Doa penutup tahlil (doa arwah) menurut NU Online — &quot;Surat Yasin, Susunan
-          Tahlil Singkat, dan Doa Arwah&quot; (LBM PBNU, 11 Juni 2019). Dibaca setelah
-          rangkaian tahlil selesai.
+          {version === "singkat"
+            ? "Doa penutup tahlil (doa arwah) menurut NU Online — \"Surat Yasin, Susunan Tahlil Singkat, dan Doa Arwah\" (LBM PBNU, 11 Juni 2019). Dibaca setelah rangkaian tahlil selesai."
+            : "Rantai doa penutup tahlil lengkap menurut NU Online — \"Susunan Bacaan Tahlil, Doa Arwah Lengkap, dan Terjemahannya\" (Muhammad Syakir NF, 21 April 2023), mengutip Kitab Majmu' Syarif. Dibaca setelah rangkaian tahlil lengkap selesai."}
         </Note>
       </div>
       <div className="flex flex-col gap-3">
-        {DOA_TAHLIL.map((d) => (
-          <Card key={d.title}>
-            <h2 className="font-extrabold text-neutral-900 dark:text-neutral-100">{d.title}</h2>
-            <p className={`arabic mt-3 text-right leading-loose text-neutral-900 dark:text-neutral-100 ${arabicClass}`}>
-              {normalizeArabicText(d.arabic)}
-            </p>
-            <p className={`mt-2 italic leading-relaxed text-neutral-600 dark:text-neutral-400 ${bodyClass}`}>
-              {d.latin}
-            </p>
-            <p className={`mt-2 leading-relaxed text-neutral-700 dark:text-neutral-300 ${bodyClass}`}>
-              {d.translation}
-            </p>
-          </Card>
-        ))}
+        {parts.map((d, i) => {
+          const useFemale = version === "lengkap" && allFemale && d.arabicFemale;
+          const arabic = useFemale ? (d.arabicFemale as string) : d.arabic;
+          const latin = useFemale && d.latinFemale ? d.latinFemale : d.latin;
+          const translation =
+            useFemale && d.translationFemale ? d.translationFemale : d.translation;
+          return (
+            <Fragment key={d.title}>
+              {version === "lengkap" && i === 6 && ahliKubur.length > 0 && (
+                <Card>
+                  <p className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+                    Didoakan untuk: {namesLine}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+                    Bagian 7–12 doa lengkap ini memakai kata ganti tunggal &quot;hu&quot;
+                    (laki-laki) / &quot;ha&quot; (perempuan) yang merujuk pada nama-nama di
+                    atas.{" "}
+                    <Link href="/ibadah/ahli-kubur" className="font-bold text-[#0B3D39] underline dark:text-[#D4AF37]">
+                      Ubah nama →
+                    </Link>
+                  </p>
+                </Card>
+              )}
+              <Card>
+                <h2 className="font-extrabold text-neutral-900 dark:text-neutral-100">{d.title}</h2>
+                <p className={`arabic mt-3 text-right leading-loose text-neutral-900 dark:text-neutral-100 ${arabicClass}`}>
+                  {normalizeArabicText(arabic)}
+                </p>
+                <p className={`mt-2 italic leading-relaxed text-neutral-600 dark:text-neutral-400 ${bodyClass}`}>
+                  {latin}
+                </p>
+                <p className={`mt-2 leading-relaxed text-neutral-700 dark:text-neutral-300 ${bodyClass}`}>
+                  {translation}
+                </p>
+                {version === "singkat" && i === 1 && ahliKubur.length > 0 && (
+                  <div className="mt-3 rounded-2xl bg-[#0B3D39]/5 p-3 dark:bg-[#D4AF37]/10">
+                    <p className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+                      Nama yang didoakan: {namesLine}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+                      Nama-nama ini disebut pada frasa penutup &quot;wa nakhushshu khushushan
+                      ila man ijtama&apos;na hahuna bisababihi wa li ajlihi&quot;.{" "}
+                      <Link href="/ibadah/ahli-kubur" className="font-bold text-[#0B3D39] underline dark:text-[#D4AF37]">
+                        Ubah nama →
+                      </Link>
+                    </p>
+                  </div>
+                )}
+              </Card>
+            </Fragment>
+          );
+        })}
       </div>
     </div>
   );
