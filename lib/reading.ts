@@ -65,11 +65,71 @@ export type ReaderFontSize = "md" | "lg" | "xl" | "xxl";
 const ALLAH_DAGGER_RE =
   /([\u0627\u0622\u0671]\u0644\u0644|\u0644\u0651?\u0650\u0644)(?:\u0651([\u064e\u064f\u0650])|([\u064e\u064f\u0650])\u0651)\u0647(?=[\u064e\u064f\u0650\u064b\u064c\u064d](?:\u0645(?:\u0651[\u064e\u064f\u0650]|[\u064e\u064f\u0650]\u0651))?(?:[ \u06d6-\u06dc\u06dd\u06de\u06e9\u200c]|$))/g;
 
+/** HARAKAT HAMZAH WASHAL SAAT IBTIDA' (Adam 2026-12-18: As-Saffat
+ *  37:22 tampil "احْشُرُوا" tanpa harakat pada alif pertama; audit
+ *  menyeluruh atas perintah Adam sesudahnya).
+ *  Teks imlaei Quran.com menulis hamzah washal TANPA harakat
+ *  (ٱ di Uthmani juga tanpa vokal), sedangkan Mushaf Standar
+ *  Indonesia (MSI/Kemenag) memberi harakat ibtida'-nya: اُحْشُرُوا.
+ *  Audit seluruh Qur'an (teks imlaei vs MSI equran.id):
+ *  - 206 awal ayat berawalan hamzah washal tanpa harakat: 63 alif +
+ *    huruf sukun (احْشُرُوا، الْحَمْدُ، اهْدِنَا), 137 alif + lam
+ *    syaddah (الَّذِينَ، الشَّهْرُ، اللَّهُ), 6 fi'il syaddah
+ *    (اتَّبِعْ). Kaidah ibtida': kata sandang al- + الَّذِي + اللَّه
+ *    = fathah (اَلْحَمْدُ، اَلَّذِينَ، اَللّٰهُ); fi'il yang huruf
+ *    ketiganya dammah = dammah (اُحْشُرُوا، اُدْعُوا); selain itu
+ *    kasrah (اِهْدِنَا، اِقْرَأْ، اِتَّبِعْ). MSI equran.id memberi
+ *    harakat persis kaidah ini pada 57/63 pola sukun dan 65/137
+ *    pola lam syaddah (sisanya di equran.id juga kosong — datanya
+ *    tidak konsisten, kaidahnya tetap sama).
+ *  - 20 kata washal tepat sesudah tanda waqaf di tengah ayat
+ *    (ۚ الْحَمْدُ 16:75, ۚ ادْخُلُوا 7:49) — ibtida' sesudah waqaf,
+ *    harakat yang sama. Di luar itu (wasal) hamzah washal memang
+ *    gugur dan TIDAK berharakat: 4.000+ kata tengah ayat dibiarkan.
+ *  - Huruf konsonan tanpa tanda lain di teks (د pada أَرَدتُّمْ,
+ *    lam syamsiyah, nun sakinah idgham, huruf muqatta'at) adalah
+ *    konvensi mushaf, bukan harakat hilang — tidak disentuh.
+ *  Kata sandang qamariyah dikenali dari lam sukun + huruf
+ *  qamariyah; fi'il bentuk VIII اِلْتَـ (ta' syamsiyah) jatuh ke
+ *  kasrah. ائْتُونِي (46:4, hamzah qatha' di kursi ya') dikecualikan.
+ *  Idempoten: sesudah harakat tersisip, pola tidak cocok lagi. */
+const QAMARIYAH = new Set([..."ابجحخعغفقكمهويأإآ"]);
+// Awalan ibtida': awal string (boleh didahului penanda juz ۞) atau
+// tepat sesudah tanda waqaf + spasi. Grup: 1=awalan, 2=huruf kedua,
+// 3=sukun/syaddah, 4=huruf ketiga, 5=harakat huruf ketiga.
+// Urutan diakritik dua-duanya diterima: teks Qur'an syaddah dulu baru
+// vokal (الَّذِينَ = lam+syaddah+fathah), teks doa ketik tangan vokal
+// dulu baru syaddah (lam+fathah+syaddah).
+const WASL_IBTIDA_RE =
+  /(^|[\u06d6-\u06dc]\s+|\u06de\s+)\u0627(?=(.)((?:[\u064e\u064f\u0650])?[\u0652\u0651]|\u0644(?=\u0651))(.)?([\u064e\u064f\u0650])?)/g;
+
+function addWaslIbtidaVowels(s: string): string {
+  return s.replace(
+    WASL_IBTIDA_RE,
+    (whole, prefix: string, second: string, mark: string, third?: string, thirdVowel?: string) => {
+      if (second === "\u0626" || second === "\u0624") return whole; // ائْتُونِي
+      const isArticle =
+        second === "\u0644" &&
+        (mark.includes("\u0651") || // الَّذِينَ / الشَّهْرُ (lam syamsiyah)
+          mark === "\u0644" || // اللَّهُ (lam kedua + syaddah)
+          (third != null && QAMARIYAH.has(third))); // الْحَمْدُ
+      const vowel = isArticle
+        ? "\u064e"
+        : thirdVowel === "\u064f"
+          ? "\u064f"
+          : "\u0650";
+      return `${prefix}\u0627${vowel}`;
+    }
+  );
+}
+
 export function normalizeArabicText(s: string): string {
-  return s
-    .replace(/\u0672/g, "\u0670")
-    .replace(ALLAH_DAGGER_RE, "$1\u0651$2$3\u0670\u0647")
-    .replace(/\u064e\u0670/g, "\u0670");
+  return addWaslIbtidaVowels(
+    s
+      .replace(/\u0672/g, "\u0670")
+      .replace(ALLAH_DAGGER_RE, "$1\u0651$2$3\u0670\u0647")
+      .replace(/\u064e\u0670/g, "\u0670")
+  );
 }
 
 export const READER_FONT_SIZES: ReaderFontSize[] = ["md", "lg", "xl", "xxl"];
