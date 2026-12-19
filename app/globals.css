@@ -98,6 +98,14 @@ body {
    direnggangkan seperti justify — seperti contoh mushaf yang dikirim Adam). */
 .mushaf {
   font-family: "me_quran", "UthmanicHafs", "Amiri Quran", "Scheherazade New", "Amiri", "Traditional Arabic", serif;
+  /* Ligatur diskresioner me_quran dimatikan (Adam 2026-12-20, Al-Mulk
+     67:1-2): ligatur alif-lam pada الَّذِي membuat syaddah+fathah lam
+     terlihat di atas alif dan kasrah dzal terlihat di bawah alif/lam,
+     seolah alif punya fathah+kasrah. Dengan "liga" 0 alif dan lam
+     terpisah, harakat menempel jelas di hurufnya masing-masing.
+     Ligatur wajib (rlig) tidak disentuh: لا dan الله tetap utuh.
+     Teks/harakat Qur'an tidak diubah sama sekali — ini murni render. */
+  font-feature-settings: "liga" 0;
   direction: rtl;
   text-align: right;
   line-height: 1.9;
