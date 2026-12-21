@@ -436,6 +436,7 @@ const DRAWER_SECTIONS: { title: string; items: { href: string; icon: IconName; l
     title: "Belajar & Progres",
     items: [
       { href: "/belajar", icon: "cap" as IconName, label: "Belajar" },
+      { href: "/arabiyah", icon: "cap" as IconName, label: "Arabiyah ABEE" },
       { href: "/peringkat", icon: "trophy" as IconName, label: "Peringkat" },
       { href: "/lencana", icon: "medal" as IconName, label: "Lencana" },
       { href: "/atur", icon: "settings" as IconName, label: "Pengaturan" },
