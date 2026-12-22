@@ -132,6 +132,28 @@ export function normalizeArabicText(s: string): string {
   );
 }
 
+/** SUKUN NUN/MIM SAKINAH (Adam 2026-12-22: As-Saffat 37:146
+ *  وَأَنبَتْنَا ... مِّن يَقْطِينٍ sukunnya hilang).
+ *  Teks imlaei Quran.com mengikuti konvensi Mushaf Madinah: nun/mim
+ *  sakinah yang dibaca idgham/ikhfa/iqlab ditulis TANPA sukun
+ *  (audit seluruh Qur'an: 5.413 nun + 1.348 mim tanpa tanda).
+ *  Mushaf Standar Indonesia (MSI/Kemenag, equran.id) menulis sukunnya
+ *  eksplisit: وَاَنْۢبَتْنَا ... مِّنْ يَّقْطِيْنٍ, يُنْفِقُوْنَ, هُمْ.
+ *  Adam membaca gaya MSI, jadi sukun dikembalikan di jalur TAMPIL
+ *  Qur'an saja (hasil mapper tajwid + fallback reader/Yasin) — BUKAN
+ *  di normalizeArabicText, supaya teks doa ketik tangan yang tidak
+ *  full harakat tidak ikut berubah dan alignment mapper tidak bergeser.
+ *  Nun/mim yang sudah berharakat (vokal/tanwin/syaddah/sukun/maddah/
+ *  hamzah/dagger/sifir) tidak disentuh; idempoten. Aman untuk HTML
+ *  tajwid: nun/mim di ujung span (diikuti "<") tetap diberi sukun di
+ *  dalam span-nya, atribut HTML tidak mengandung huruf Arab. */
+const SAKINAH_BARE_RE =
+  /([\u0646\u0645])(?![\u064b-\u0657\u0670\u06df\u06e0])/g;
+
+export function restoreSakinahSukun(s: string): string {
+  return s.replace(SAKINAH_BARE_RE, "$1\u0652");
+}
+
 export const READER_FONT_SIZES: ReaderFontSize[] = ["md", "lg", "xl", "xxl"];
 
 export const READER_FONT_SIZE_LABELS: Record<ReaderFontSize, string> = {

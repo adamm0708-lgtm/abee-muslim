@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, Fragment, type ReactNode } from "react";
 import { Card, Icon, Note, PageHeader, ProgressBar, toArabicIndic } from "@/components/ui";
 import { ReaderToolbar } from "@/components/reading";
-import { CSS_FULLSCREEN_CLASS, normalizeArabicText, useFullscreen, useReaderFontSize } from "@/lib/reading";
+import { CSS_FULLSCREEN_CLASS, normalizeArabicText, restoreSakinahSukun, useFullscreen, useReaderFontSize } from "@/lib/reading";
 import { useProgress } from "@/lib/store";
 import {
   decodeAhliKuburTransfer,
@@ -2098,7 +2098,7 @@ function YasinReader({
                 >
                   {yasinPlain && yasinPlain.length === ayahs.length
                     ? yasinPlain[a.numberInSurah - 1]
-                    : a.text}{" "}
+                    : restoreSakinahSukun(a.text)}{" "}
                   <span className="ayah-mark">{toArabicIndic(a.numberInSurah)}</span>{" "}
                 </span>
               ))}

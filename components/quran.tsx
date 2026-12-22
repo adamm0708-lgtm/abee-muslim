@@ -34,6 +34,7 @@ import { useAutoScrollLoop } from "@/lib/autoscroll";
 import {
   CSS_FULLSCREEN_CLASS,
   normalizeArabicText,
+  restoreSakinahSukun,
   READER_FONT_SIZES,
   READER_FONT_SIZE_LABELS,
   useFullscreen,
@@ -965,7 +966,7 @@ export function BacaPage() {
                     ) : mappedTajweedLines ? (
                       mappedTajweedLines[i].plain
                     ) : (
-                      line
+                      restoreSakinahSukun(line)
                     )}{" "}
                     <span className="ayah-mark">{toArabicIndic(i + 1)}</span>{" "}
                   </span>

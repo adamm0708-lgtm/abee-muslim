@@ -67,7 +67,7 @@
 // - Sisi tajwid: [alif, tanwin] -> [tanwin, alif]; [alif, syaddah, tanwin]
 //   -> [syaddah, tanwin, alif].
 
-import { normalizeArabicText } from "./reading";
+import { normalizeArabicText, restoreSakinahSukun } from "./reading";
 
 // ---------------------------------------------------------------------------
 // Konstanta karakter
@@ -1654,6 +1654,12 @@ export function mapTajweedSurah(
       surahNo,
       i + 1
     );
-    return { html: r.mappedHtml, plain: r.plain };
+    // Sukun nun/mim sakinah gaya MSI dikembalikan di hasil akhir saja
+    // (Adam 2026-12-22, 37:146) — masukan mapper tetap teks imlaei
+    // apa adanya supaya alignment/warna tidak bergeser.
+    return {
+      html: restoreSakinahSukun(r.mappedHtml),
+      plain: restoreSakinahSukun(r.plain),
+    };
   });
 }
