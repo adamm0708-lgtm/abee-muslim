@@ -101,10 +101,10 @@ const QAMARIYAH = new Set([..."ابجحخعغفقكمهويأإآ"]);
 // vokal (الَّذِينَ = lam+syaddah+fathah), teks doa ketik tangan vokal
 // dulu baru syaddah (lam+fathah+syaddah).
 const WASL_IBTIDA_RE =
-  /(^|[\u06d6-\u06dc]\s+|\u06de\s+)\u0627(?=(.)((?:[\u064e\u064f\u0650])?[\u0652\u0651]|\u0644(?=\u0651))(.)?([\u064e\u064f\u0650])?)/g;
+  /(^|[\u06d6-\u06dc]\s+|\u06de\s+)\u0627(?![\u064e\u064f\u0650])(?=(.)((?:[\u064e\u064f\u0650])?[\u0652\u0651]|\u0644(?=\u0651))(.)?([\u064e\u064f\u0650])?)/g;
 
 function addWaslIbtidaVowels(s: string): string {
-  return s.replace(
+  const withMarkedSecond = s.replace(
     WASL_IBTIDA_RE,
     (whole, prefix: string, second: string, mark: string, third?: string, thirdVowel?: string) => {
       if (second === "\u0626" || second === "\u0624") return whole; // ائْتُونِي
@@ -115,12 +115,43 @@ function addWaslIbtidaVowels(s: string): string {
           (third != null && QAMARIYAH.has(third))); // الْحَمْدُ
       const vowel = isArticle
         ? "\u064e"
-        : thirdVowel === "\u064f"
-          ? "\u064f"
-          : "\u0650";
+        : second === "\u0633" && third === "\u0645" // اِسْمُهُ (3:45)
+          ? "\u0650"
+          : thirdVowel === "\u064f"
+            ? "\u064f"
+            : "\u0650";
       return `${prefix}\u0627${vowel}`;
     }
   );
+  // Audit harakat 2026-12-22: dua pola washal yang lolos dari regex di
+  // atas karena huruf keduanya sakinah TANPA tanda (konvensi Madinah):
+  // (1) kata sandang syamsiyah اَلشَّهْرُ / اَلرَّحْمٰنُ / اَلنَّارُ —
+  //     lam telanjang + huruf syamsiyah bersyaddah (25 tempat di posisi
+  //     ibtida'; MSI memberi fathah). Fi'il VIII اِلْتَقَى bentuknya sama
+  //     tapi tidak ada di posisi ibtida' Qur'an maupun teks doa aplikasi.
+  // (2) fi'il/isim huruf kedua sakinah telanjang: اُنْظُرْ (nun ikhfa
+  //     sebelum ظ), اِنْفِرُوا, اِنْطَلِقُوا, اِنْتَهُوا (13 tempat) —
+  //     harakat mengikuti huruf ketiga (dammah -> اُ, selain itu اِ),
+  //     kecuali اِسْمُهُ (3:45) yang kasrah meski mim-nya dammah.
+  // Huruf muqatta'at (الٓمٓ, الٓر) tidak cocok: lam-nya bermaddah /
+  // huruf ketiganya tanpa vokal.
+  return withMarkedSecond
+    .replace(
+      /(^|[\u06d6-\u06dc]\s+|\u06de\s+)\u0627(?![\u064e\u064f\u0650])(?=\u0644[\u0627-\u064a]\u0651)/g,
+      "$1\u0627\u064e"
+    )
+    .replace(
+      /(^|[\u06d6-\u06dc]\s+|\u06de\s+)\u0627(?![\u064e\u064f\u0650])(?=([^\u0627\u0644\s])([\u0627-\u064a])([\u064e\u064f\u0650]))/g,
+      (whole, prefix: string, second: string, third: string, thirdVowel: string) => {
+        const vowel =
+          second === "\u0633" && third === "\u0645" // اِسْمُهُ
+            ? "\u0650"
+            : thirdVowel === "\u064f"
+              ? "\u064f"
+              : "\u0650";
+        return `${prefix}\u0627${vowel}`;
+      }
+    );
 }
 
 export function normalizeArabicText(s: string): string {
@@ -147,11 +178,155 @@ export function normalizeArabicText(s: string): string {
  *  hamzah/dagger/sifir) tidak disentuh; idempoten. Aman untuk HTML
  *  tajwid: nun/mim di ujung span (diikuti "<") tetap diberi sukun di
  *  dalam span-nya, atribut HTML tidak mengandung huruf Arab. */
+// Lookahead melewati tag HTML: di mode tajwid harakat bisa dibungkus span
+// (الرَّحْم<span>ٰ</span>نِ) — tanpa ini nun/mim berharakat kena sukun
+// palsu (audit 2026-12-22: 5.092 sukun palsu di HTML, plain bersih).
 const SAKINAH_BARE_RE =
-  /([\u0646\u0645])(?![\u064b-\u0657\u0670\u06df\u06e0])/g;
+  /([\u0646\u0645])(?!(?:<[^>]+>)*[\u064b-\u0657\u0670\u06df\u06e0])/g;
+
+// Audit harakat menyeluruh 2026-12-22 (seluruh 6.236 ayat, output mapper
+// vs MSI equran.id + Uthmani Quran.com): kelas sukun hilang yang sama
+// dengan nun/mim di atas, untuk konsonan lain yang sakinah karena idgham
+// — teks imlaei/Madinah menuliskannya telanjang, MSI memberi sukun
+// eksplisit: قَدْ تَّبَيَّنَ, رَبِحَتْ تِّجَارَتُهُمْ, اضْرِبْ بِّعَصَاكَ,
+// أَرَدْتُّمْ, نَخْلُقْكُّمْ, تَسْتَطِعْ عَّلَيْهِ, يَلْهَثْ ذّٰلِكَ (85 tempat,
+// huruf telanjang tepat sebelum huruf bersyaddah), بَسَطْتَ / فَرَّطْتُمْ /
+// أَحَطْتُّ (ط sebelum ت, 4 tempat), قُلْ لَّكُمْ / بَلْ لَّعَنَهُمْ
+// (lam sebelum lam bersyaddah antar-kata, 110 tempat; lam syamsiyah
+// menyatu اَلشَّمْسُ TIDAK diberi sukun di MSI, jadi dikecualikan),
+// عَصَوْا / أَوْ (waw diftong sesudah fathah telanjang, 18 tempat), dan
+// فَارْغَبْ / وَاقْتَرِبْ di akhir ayat (2 tempat). Total ±219 sukun.
+// FULL MSI (Adam 2026-12-23 dini hari: "Berarti apik full" — gaya
+// mushaf Indonesia penuh): sukun madd وَْ/يْ (فِيْهِ, كَانُوْا; kecuali
+// أُولٰئِكَ/أُولِي yang waw-nya tanpa sukun di MSI), syaddah idgham
+// pada ي/و/م/ن/ل/ر sesudah nun sakinah/tanwin antar-kata (مِنْ
+// رَّبِّهِمْ, هُدًى لِّلْمُتَّقِيْنَ) + mim+mim (لَهُمْ مَّثَلًا),
+// tanda iqlab ۢ sesudah nun sakinah/tanwin sebelum ba
+// (وَاَنْۢبَتْنَا, مُحِيْطٌۢ بِالْكٰفِرِيْنَ), dan harakat huruf
+// muqatta'at awal surah (الٓمّٓ, حٰمٓ, طٰهٰ, يٰسٓ). Alif kecil ejaan
+// madd (كِتٰب, الْعٰلَمِيْنَ) leksikal — ditempatkan mapper dari teks
+// MSI (lib/tajweed-map.ts), bukan aturan di sini.
+const IDGHAM_BARE_RE =
+  /([\u0628\u062a\u062b\u062f\u0630\u0631\u0632\u0633\u0634\u0635\u0636\u0637\u0638\u0639\u063a\u0641\u0642\u0643\u0647])(?=(?:<[^>]+>|\s|[\u06d6-\u06dc])*[\u0627-\u064a]\u0651)/g;
+const LAM_LAM_BARE_RE = /\u0644(?=(?:<[^>]+>)*\s(?:<[^>]+>)*\u0644\u0651)/g;
+const WAW_DIPHTHONG_BARE_RE =
+  /(?<=\u064e)\u0648(?!(?:<[^>]+>)*[\u064b-\u0657\u0670\u06df\u06e0])/g;
+const TAH_TEH_BARE_RE = /\u0637(?=(?:<[^>]+>)*\u062a[\u064e\u064f\u0650])/g;
+const AYAH_END_BARE_RE =
+  /([\u064e\u064f\u0650])((?:<[^>]+>)*)([\u0628\u062a\u062b\u062f\u0630\u0631\u0632\u0633\u0634\u0635\u0636\u0637\u0638\u0639\u063a\u0641\u0642\u0643\u0647])(?=(?:<[^>]+>|\s|[\u06d6-\u06dc\u06e9])*$)/g;
+
+// Sukun madd: waw telanjang sesudah dammah / yeh telanjang sesudah
+// kasrah (tag HTML boleh menyela vokal dan huruf madd-nya).
+const MADD_WAW_BARE_RE =
+  /(?<=\u064f(?:<[^>]+>)*)\u0648(?!(?:<[^>]+>)*[\u064b-\u0657\u0670\u06df\u06e0])/g;
+const MADD_YEH_BARE_RE =
+  /(?<=\u0650(?:<[^>]+>)*)\u064a(?!(?:<[^>]+>)*[\u064b-\u0657\u0670\u06df\u06e0])/g;
+// Pengecualian أُولٰئِكَ / أُولِي / أُولُوا: waw sesudah hamzah dammah
+// sebelum lam TIDAK bersukun di MSI — kembalikan.
+const ULU_WAW_RE =
+  /([\u0623\u0627](?:<[^>]+>)*\u064f(?:<[^>]+>)*)\u0648\u0652(?=(?:<[^>]+>)*\u0644)/g;
+// Syaddah idgham antar-kata: nun sakinah / tanwin (tanwin fathah boleh
+// diikuti alif/alef maksura) + spasi + ي/و/م/ن/ل/ر berharakat tanpa
+// syaddah. Tanda waqaf di antara = waqaf, tidak di-idgham-kan.
+const IDGHAM_SHADDA_RE =
+  /(\u0646\u0652|[\u064b\u064c\u064d][\u0627\u0649]?|[\u064c\u064d])((?:<[^>]+>)*\s(?:<[^>]+>)*)([\u064a\u0648\u0645\u0646\u0644\u0631])(?=(?:<[^>]+>)*[\u064e\u064f\u0650])/g;
+const MIM_MIM_SHADDA_RE =
+  /(\u0645\u0652)((?:<[^>]+>)*\s(?:<[^>]+>)*)(\u0645)(?=(?:<[^>]+>)*[\u064e\u064f\u0650])/g;
+// Iqlab: nun sakinah / tanwin tepat sebelum ba (dalam kata atau
+// antar-kata) diberi ۢ (U+06E2) sesudah sukun/tanwin-nya.
+const IQLAB_NUN_RE =
+  /(\u0646\u0652)(?=(?:<[^>]+>)*\s?(?:<[^>]+>)*\u0628(?:<[^>]+>)*\u0651?(?:<[^>]+>)*[\u064e\u064f\u0650])/g;
+const IQLAB_TANWIN_RE =
+  /([\u064b\u064c\u064d])(?=(?:<[^>]+>)*\u0651?(?:<[^>]+>)*[\u0627\u0649]?(?:<[^>]+>)*\s(?:<[^>]+>)*\u0628(?:<[^>]+>)*\u0651?(?:<[^>]+>)*[\u064e\u064f\u0650])/g;
+
+function addMuqattaatMarks(s: string): string {
+  // Hanya teks polos di awal ayat (HTML tajwid: huruf muqatta'at
+  // dibungkus span madda; pola polos tidak cocok dan dibiarkan —
+  // maddah-nya sudah tampil dari mapper).
+  if (s.includes("<")) {
+    const T = "(?:<[^>]+>)*";
+    return s
+      .replace(new RegExp(`^(${T}\u0627${T}\u0644\u0653\u0645)(\u0653)`), "$1\u0651$2")
+      .replace(new RegExp(`^(${T}\u0627${T}\u0644\u0653${T}\u0631)(?=${T}[\\s\u06d6-\u06dc]|$)`), "$1\u0670")
+      .replace(new RegExp(`^(${T}\u0627${T}\u0644\u0653\u0645\u0651\u0653${T}\u0631)(?=${T}[\\s\u06d6-\u06dc]|$)`), "$1\u0670")
+      .replace(new RegExp(`^(${T}\u062d)(${T}\u0645\u0653)`), "$1\u0670$2")
+      .replace(new RegExp(`^(${T}\u0637)(${T}\u0647)(?=${T}[\\s\u06d6-\u06dc]|$)`), "$1\u0670$2\u0670")
+      .replace(new RegExp(`^(${T}\u0637)(${T}\u0633\u0653\u0645)(\u0653)`), "$1\u0670$2\u0651$3")
+      .replace(new RegExp(`^(${T}\u0637)(${T}\u0633\u0653)(?=${T}[\\s\u06d6-\u06dc]|$)`), "$1\u0670$2")
+      .replace(new RegExp(`^(${T}\u064a)(${T}\u0633\u0653)`), "$1\u0670$2")
+      .replace(
+        new RegExp(`^(${T}\u0643\u0653${T}\u0647)(${T}\u064a)(${T}\u0639\u0653\u0635\u0653)`),
+        "$1\u0670$2\u0670$3"
+      );
+  }
+  return s
+    .replace(/^(\u06de\s*)?\u0627\u0644\u0645(?=[\u0635\u0631\s\u06d6-\u06dc]|$)/, "$1\u0627\u0644\u0653\u0645\u0651\u0653")
+    .replace(/^(\u06de\s*)?\u0627\u0644\u0631(?=[\s\u06d6-\u06dc]|$)/, "$1\u0627\u0644\u0653\u0631\u0670")
+    .replace(/^(\u06de\s*)?\u062d\u0645(?=[\s\u06d6-\u06dc]|$)/, "$1\u062d\u0670\u0645\u0653")
+    .replace(/^(\u06de\s*)?\u0637\u0633\u0645(?=[\s\u06d6-\u06dc]|$)/, "$1\u0637\u0670\u0633\u0653\u0645\u0651\u0653")
+    .replace(/^(\u06de\s*)?\u0637\u0633(?=[\s\u06d6-\u06dc]|$)/, "$1\u0637\u0670\u0633\u0653")
+    .replace(/^(\u06de\s*)?\u064a\u0633(?=[\s\u06d6-\u06dc]|$)/, "$1\u064a\u0670\u0633\u0653")
+    .replace(/^(\u06de\s*)?\u0643\u0647\u064a\u0639\u0635(?=[\s\u06d6-\u06dc]|$)/, "$1\u0643\u0653\u0647\u0670\u064a\u0670\u0639\u0653\u0635\u0653")
+    .replace(/^(\u06de\s*)?([\u0635\u0642\u0646])(?=[\s\u06d6-\u06dc]|$)/, "$1$2\u0653")
+    .replace(/^(\u06de\s*)?\u0627\u0644\u0653\u0645\u0653(?=[\u0635\u0631\s\u06d6-\u06dc]|$)/, "$1\u0627\u0644\u0653\u0645\u0651\u0653")
+    .replace(/^(\u06de\s*)?\u0627\u0644\u0653\u0631(?=[\s\u06d6-\u06dc]|$)/, "$1\u0627\u0644\u0653\u0631\u0670")
+    .replace(/^(\u06de\s*)?\u0627\u0644\u0653\u0645\u0651\u0653\u0631(?=[\s\u06d6-\u06dc]|$)/, "$1\u0627\u0644\u0653\u0645\u0651\u0653\u0631\u0670")
+    .replace(/^(\u06de\s*)?\u062d\u0645\u0653(?=[\s\u06d6-\u06dc]|$)/, "$1\u062d\u0670\u0645\u0653")
+    .replace(/^(\u06de\s*)?\u0637\u0647(?=[\s\u06d6-\u06dc]|$)/, "$1\u0637\u0670\u0647\u0670")
+    .replace(/^(\u06de\s*)?\u0637\u0633\u0653\u0645\u0653(?=[\s\u06d6-\u06dc]|$)/, "$1\u0637\u0670\u0633\u0653\u0645\u0651\u0653")
+    .replace(/^(\u06de\s*)?\u0637\u0633\u0653(?=[\s\u06d6-\u06dc]|$)/, "$1\u0637\u0670\u0633\u0653")
+    .replace(/^(\u06de\s*)?\u064a\u0633\u0653(?=[\s\u06d6-\u06dc]|$)/, "$1\u064a\u0670\u0633\u0653")
+    .replace(
+      /^(\u06de\s*)?\u0643\u0653\u0647\u064a\u0639\u0653\u0635\u0653(?=[\s\u06d6-\u06dc]|$)/,
+      "$1\u0643\u0653\u0647\u0670\u064a\u0670\u0639\u0653\u0635\u0653"
+    );
+}
 
 export function restoreSakinahSukun(s: string): string {
-  return s.replace(SAKINAH_BARE_RE, "$1\u0652");
+  const withSukun = addMuqattaatMarks(
+    s
+      .replace(SAKINAH_BARE_RE, "$1\u0652")
+      .replace(IDGHAM_BARE_RE, "$1\u0652")
+      .replace(LAM_LAM_BARE_RE, "\u0644\u0652")
+      .replace(WAW_DIPHTHONG_BARE_RE, "\u0648\u0652")
+      .replace(TAH_TEH_BARE_RE, "\u0637\u0652")
+      .replace(AYAH_END_BARE_RE, "$1$2$3\u0652")
+      .replace(MADD_WAW_BARE_RE, "\u0648\u0652")
+      .replace(MADD_YEH_BARE_RE, "\u064a\u0652")
+      .replace(ULU_WAW_RE, "$1\u0648")
+      .replace(IDGHAM_SHADDA_RE, "$1$2$3\u0651")
+      .replace(MIM_MIM_SHADDA_RE, "$1$2$3\u0651")
+      .replace(IQLAB_NUN_RE, "$1\u06e2")
+      .replace(IQLAB_TANWIN_RE, "$1\u06e2")
+  );
+  // Tanda waqaf MSI yang disisipkan mapper menciptakan posisi ibtida'
+  // baru di tengah ayat (هُوَۚ اَلْحَيُّ, إِبْلِيسَۗ اِسْتَكْبَرَ,
+  // ۖ اِسْمُهُ) — harakat washal-nya baru bisa diberikan di hasil akhir
+  // ini, sesudah waqaf ada. Di HTML alif washal dibungkus span
+  // tj-ham_wasl; sisipkan vokal di dalam span itu bila teks polos di
+  // sekitarnya menunjukkan posisi ibtida' (awal ayat / sesudah waqaf).
+  if (!withSukun.includes("<")) return addWaslIbtidaVowels(withSukun);
+  return withSukun.replace(
+    /(<span class="tj tj-ham_wasl">\u0627)(<\/span>)/g,
+    (whole, open: string, close: string, offset: number, full: string) => {
+      const before = full
+        .slice(0, offset)
+        .replace(/<[^>]+>/g, "")
+        .trimEnd();
+      const atIbtida =
+        before === "" ||
+        before === "\u06de" ||
+        /[\u06d6-\u06dc]$/.test(before);
+      if (!atIbtida) return whole;
+      const after = full
+        .slice(offset + whole.length)
+        .replace(/<[^>]+>/g, "");
+      const probe = `\u0627${after}`;
+      const voweled = addWaslIbtidaVowels(probe);
+      if (voweled === probe || voweled[1] == null) return whole;
+      return `${open}${voweled[1]}${close}`;
+    }
+  );
 }
 
 export const READER_FONT_SIZES: ReaderFontSize[] = ["md", "lg", "xl", "xxl"];

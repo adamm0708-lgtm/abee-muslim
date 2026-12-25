@@ -1420,6 +1420,13 @@ export function mapVerse(
   // waqaf yang hilang (tandanya sendiri yang ditempatkan).
   const msiInsert = new Map<number, string>(); // target idx -> tanda MSI (placed)
   const msiReplace = new Map<number, string>(); // idx tanda Madinah -> tanda MSI (conflict)
+  // Alif kecil MSI (full MSI, Adam 2026-12-23): dagger alif di teks MSI
+  // yang terpetakan ke alif madd penuh di teks Simple (كِتٰب vs كِتَاب,
+  // الْعٰلَمِيْنَ vs الْعَالَمِينَ) — alif + fathah sebelumnya dibuang,
+  // dagger dirender di posisi alif itu. Dagger yang sudah ada di Simple
+  // (ذٰلِكَ) terpetakan ke dagger itu sendiri, tidak diubah.
+  const msiDaggerAlif = new Set<number>(); // idx alif Simple -> render dagger
+  const msiDaggerSkip = new Set<number>(); // idx fathah sebelum alif itu
   if (msiText) {
     const msiChars = Array.from(msiText.trim());
     // Koreksi dari screenshot Adam (2026-11-21): tanda waqaf akhir
@@ -1479,6 +1486,23 @@ export function mapVerse(
         res.msiSkippedSaktahMarks.push(ch);
       } else {
         res.msiUnplaced.push(`waqaf MSI ${JSON.stringify(ch)} idx ${idx} pembawa tidak terpetakan ke Simple`);
+      }
+    });
+    msiChars.forEach((ch, idx) => {
+      if (ch !== "\u0670") return;
+      for (const cp of msiCorePositionsOfChar.get(idx) ?? []) {
+        const simPos = m2s.get(cp);
+        if (simPos === undefined) continue;
+        const simIdx = simCharOfCorePosWaqf.get(simPos);
+        if (simIdx === undefined || simChars[simIdx] !== "\u0627") continue;
+        const prev = simChars[simIdx - 1];
+        const next = simChars[simIdx + 1];
+        // Hanya alif madd medial: didahului fathah pada huruf, tidak
+        // diikuti harakat/tanwin/dagger (alif berharakat bukan madd).
+        if (prev !== "\u064e") continue;
+        if (next !== undefined && /[\u064b-\u0657\u0670]/.test(next)) continue;
+        msiDaggerAlif.add(simIdx);
+        msiDaggerSkip.add(simIdx - 1);
       }
     });
   }
@@ -1550,8 +1574,9 @@ export function mapVerse(
   let cur: string | null = null; // kelas span yang sedang terbuka: nama kelas tj, "wq", atau null
   if (juzAdd) out.push(JUZ_MARK + " ");
   simChars.forEach((ch, idx) => {
+    if (msiDaggerSkip.has(idx)) return; // fathah sebelum alif kecil MSI
     // Conflict MSI: tanda Madinah di posisi ini diganti tanda MSI.
-    const renderCh = msiReplace.get(idx) ?? ch;
+    const renderCh = msiDaggerAlif.has(idx) ? "\u0670" : msiReplace.get(idx) ?? ch;
     const cls = WAQAF_MARKS.has(renderCh)
       ? "wq"
       : pickClass(simClasses.get(idx) ?? new Set<string>());
@@ -1602,7 +1627,11 @@ export function mapVerse(
     simChars
       .map(
         (ch, i) =>
-          (msiReplace.get(i) ?? ch) +
+          (msiDaggerSkip.has(i)
+            ? ""
+            : msiDaggerAlif.has(i)
+              ? "\u0670"
+              : msiReplace.get(i) ?? ch) +
           (silahAfter.get(i) ?? "") +
           (maddahAfter.has(i) ? MADDAH : "") +
           (zeroAfter.get(i) ?? "") +
